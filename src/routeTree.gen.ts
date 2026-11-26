@@ -10,33 +10,515 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as AccessibilityRouteImport } from './routes/accessibility'
+import { Route as CaregiversRouteImport } from './routes/caregivers'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CreateAccountRouteImport } from './routes/create-account'
+import { Route as DesignRouteImport } from './routes/design'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as AuthenticatedAppointmentsRouteImport } from './routes/_authenticated.appointments'
+import { Route as AuthenticatedCarePlanRouteImport } from './routes/_authenticated.care-plan'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
+import { Route as AuthenticatedFamilyRouteImport } from './routes/_authenticated.family'
+import { Route as AuthenticatedHandoverRouteImport } from './routes/_authenticated.handover'
+import { Route as AuthenticatedJournalRouteImport } from './routes/_authenticated.journal'
+import { Route as AuthenticatedLifeStoryRouteImport } from './routes/_authenticated.life-story'
+import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated.onboarding'
+import { Route as AuthenticatedSafetyRouteImport } from './routes/_authenticated.safety'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
+import { Route as AuthenticatedWeeklyRouteImport } from './routes/_authenticated.weekly'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as ResourcesIndexRouteImport } from './routes/resources.index'
+import { Route as ResourcesSlugRouteImport } from './routes/resources.$slug'
+import { Route as AuthenticatedActivitiesIndexRouteImport } from './routes/_authenticated.activities.index'
+import { Route as AuthenticatedActivitiesActivityIdRouteImport } from './routes/_authenticated.activities.$activityId'
+import { Route as AuthenticatedActivitiesCognitiveRouteImport } from './routes/_authenticated.activities.cognitive'
+import { Route as AuthenticatedActivitiesDelayedRecallRouteImport } from './routes/_authenticated.activities.delayed-recall'
+import { Route as AuthenticatedActivitiesLibraryRouteImport } from './routes/_authenticated.activities.library'
+import { Route as AuthenticatedActivitiesResultsRouteImport } from './routes/_authenticated.activities.results'
+import { Route as AuthenticatedActivitiesSpeechRouteImport } from './routes/_authenticated.activities.speech'
+import { Route as AuthenticatedHistoryIndexRouteImport } from './routes/_authenticated.history.index'
+import { Route as AuthenticatedHistoryIdRouteImport } from './routes/_authenticated.history.$id'
+import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated.support.index'
+import { Route as AuthenticatedSupportTopicIdRouteImport } from './routes/_authenticated.support.$topicId'
+import { Route as AuthenticatedActivitiesMemoryIndexRouteImport } from './routes/_authenticated.activities.memory.index'
+import { Route as AuthenticatedActivitiesMemoryRecallRouteImport } from './routes/_authenticated.activities.memory.recall'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccessibilityRoute = AccessibilityRouteImport.update({
+  id: '/accessibility',
+  path: '/accessibility',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaregiversRoute = CaregiversRouteImport.update({
+  id: '/caregivers',
+  path: '/caregivers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateAccountRoute = CreateAccountRouteImport.update({
+  id: '/create-account',
+  path: '/create-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppointmentsRoute =
+  AuthenticatedAppointmentsRouteImport.update({
+    id: '/appointments',
+    path: '/appointments',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCarePlanRoute = AuthenticatedCarePlanRouteImport.update({
+  id: '/care-plan',
+  path: '/care-plan',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFamilyRoute = AuthenticatedFamilyRouteImport.update({
+  id: '/family',
+  path: '/family',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHandoverRoute = AuthenticatedHandoverRouteImport.update({
+  id: '/handover',
+  path: '/handover',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedJournalRoute = AuthenticatedJournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedLifeStoryRoute = AuthenticatedLifeStoryRouteImport.update({
+  id: '/life-story',
+  path: '/life-story',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSafetyRoute = AuthenticatedSafetyRouteImport.update({
+  id: '/safety',
+  path: '/safety',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedWeeklyRoute = AuthenticatedWeeklyRouteImport.update({
+  id: '/weekly',
+  path: '/weekly',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResourcesIndexRoute = ResourcesIndexRouteImport.update({
+  id: '/resources/',
+  path: '/resources/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResourcesSlugRoute = ResourcesSlugRouteImport.update({
+  id: '/resources/$slug',
+  path: '/resources/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedActivitiesIndexRoute =
+  AuthenticatedActivitiesIndexRouteImport.update({
+    id: '/activities/',
+    path: '/activities/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesActivityIdRoute =
+  AuthenticatedActivitiesActivityIdRouteImport.update({
+    id: '/activities/$activityId',
+    path: '/activities/$activityId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesCognitiveRoute =
+  AuthenticatedActivitiesCognitiveRouteImport.update({
+    id: '/activities/cognitive',
+    path: '/activities/cognitive',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesDelayedRecallRoute =
+  AuthenticatedActivitiesDelayedRecallRouteImport.update({
+    id: '/activities/delayed-recall',
+    path: '/activities/delayed-recall',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesLibraryRoute =
+  AuthenticatedActivitiesLibraryRouteImport.update({
+    id: '/activities/library',
+    path: '/activities/library',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesResultsRoute =
+  AuthenticatedActivitiesResultsRouteImport.update({
+    id: '/activities/results',
+    path: '/activities/results',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesSpeechRoute =
+  AuthenticatedActivitiesSpeechRouteImport.update({
+    id: '/activities/speech',
+    path: '/activities/speech',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedHistoryIndexRoute =
+  AuthenticatedHistoryIndexRouteImport.update({
+    id: '/history/',
+    path: '/history/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedHistoryIdRoute = AuthenticatedHistoryIdRouteImport.update({
+  id: '/history/$id',
+  path: '/history/$id',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSupportIndexRoute =
+  AuthenticatedSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSupportTopicIdRoute =
+  AuthenticatedSupportTopicIdRouteImport.update({
+    id: '/support/$topicId',
+    path: '/support/$topicId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesMemoryIndexRoute =
+  AuthenticatedActivitiesMemoryIndexRouteImport.update({
+    id: '/activities/memory/',
+    path: '/activities/memory/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedActivitiesMemoryRecallRoute =
+  AuthenticatedActivitiesMemoryRecallRouteImport.update({
+    id: '/activities/memory/recall',
+    path: '/activities/memory/recall',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/accessibility': typeof AccessibilityRoute
+  '/caregivers': typeof CaregiversRoute
+  '/contact': typeof ContactRoute
+  '/create-account': typeof CreateAccountRoute
+  '/design': typeof DesignRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/sign-in': typeof SignInRoute
+  '/appointments': typeof AuthenticatedAppointmentsRoute
+  '/care-plan': typeof AuthenticatedCarePlanRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/family': typeof AuthenticatedFamilyRoute
+  '/handover': typeof AuthenticatedHandoverRoute
+  '/journal': typeof AuthenticatedJournalRoute
+  '/life-story': typeof AuthenticatedLifeStoryRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/safety': typeof AuthenticatedSafetyRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/weekly': typeof AuthenticatedWeeklyRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/resources/$slug': typeof ResourcesSlugRoute
+  '/resources/': typeof ResourcesIndexRoute
+  '/activities/$activityId': typeof AuthenticatedActivitiesActivityIdRoute
+  '/activities/cognitive': typeof AuthenticatedActivitiesCognitiveRoute
+  '/activities/delayed-recall': typeof AuthenticatedActivitiesDelayedRecallRoute
+  '/activities/library': typeof AuthenticatedActivitiesLibraryRoute
+  '/activities/results': typeof AuthenticatedActivitiesResultsRoute
+  '/activities/speech': typeof AuthenticatedActivitiesSpeechRoute
+  '/history/$id': typeof AuthenticatedHistoryIdRoute
+  '/support/$topicId': typeof AuthenticatedSupportTopicIdRoute
+  '/activities/': typeof AuthenticatedActivitiesIndexRoute
+  '/history/': typeof AuthenticatedHistoryIndexRoute
+  '/support/': typeof AuthenticatedSupportIndexRoute
+  '/activities/memory/recall': typeof AuthenticatedActivitiesMemoryRecallRoute
+  '/activities/memory/': typeof AuthenticatedActivitiesMemoryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/accessibility': typeof AccessibilityRoute
+  '/caregivers': typeof CaregiversRoute
+  '/contact': typeof ContactRoute
+  '/create-account': typeof CreateAccountRoute
+  '/design': typeof DesignRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/sign-in': typeof SignInRoute
+  '/appointments': typeof AuthenticatedAppointmentsRoute
+  '/care-plan': typeof AuthenticatedCarePlanRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/family': typeof AuthenticatedFamilyRoute
+  '/handover': typeof AuthenticatedHandoverRoute
+  '/journal': typeof AuthenticatedJournalRoute
+  '/life-story': typeof AuthenticatedLifeStoryRoute
+  '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/safety': typeof AuthenticatedSafetyRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/weekly': typeof AuthenticatedWeeklyRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/resources/$slug': typeof ResourcesSlugRoute
+  '/resources': typeof ResourcesIndexRoute
+  '/activities/$activityId': typeof AuthenticatedActivitiesActivityIdRoute
+  '/activities/cognitive': typeof AuthenticatedActivitiesCognitiveRoute
+  '/activities/delayed-recall': typeof AuthenticatedActivitiesDelayedRecallRoute
+  '/activities/library': typeof AuthenticatedActivitiesLibraryRoute
+  '/activities/results': typeof AuthenticatedActivitiesResultsRoute
+  '/activities/speech': typeof AuthenticatedActivitiesSpeechRoute
+  '/history/$id': typeof AuthenticatedHistoryIdRoute
+  '/support/$topicId': typeof AuthenticatedSupportTopicIdRoute
+  '/activities': typeof AuthenticatedActivitiesIndexRoute
+  '/history': typeof AuthenticatedHistoryIndexRoute
+  '/support': typeof AuthenticatedSupportIndexRoute
+  '/activities/memory/recall': typeof AuthenticatedActivitiesMemoryRecallRoute
+  '/activities/memory': typeof AuthenticatedActivitiesMemoryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/about': typeof AboutRoute
+  '/accessibility': typeof AccessibilityRoute
+  '/caregivers': typeof CaregiversRoute
+  '/contact': typeof ContactRoute
+  '/create-account': typeof CreateAccountRoute
+  '/design': typeof DesignRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/sign-in': typeof SignInRoute
+  '/_authenticated/appointments': typeof AuthenticatedAppointmentsRoute
+  '/_authenticated/care-plan': typeof AuthenticatedCarePlanRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/family': typeof AuthenticatedFamilyRoute
+  '/_authenticated/handover': typeof AuthenticatedHandoverRoute
+  '/_authenticated/journal': typeof AuthenticatedJournalRoute
+  '/_authenticated/life-story': typeof AuthenticatedLifeStoryRoute
+  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/safety': typeof AuthenticatedSafetyRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/weekly': typeof AuthenticatedWeeklyRoute
+  '/invite/$token': typeof InviteTokenRoute
+  '/resources/$slug': typeof ResourcesSlugRoute
+  '/resources/': typeof ResourcesIndexRoute
+  '/_authenticated/activities/$activityId': typeof AuthenticatedActivitiesActivityIdRoute
+  '/_authenticated/activities/cognitive': typeof AuthenticatedActivitiesCognitiveRoute
+  '/_authenticated/activities/delayed-recall': typeof AuthenticatedActivitiesDelayedRecallRoute
+  '/_authenticated/activities/library': typeof AuthenticatedActivitiesLibraryRoute
+  '/_authenticated/activities/results': typeof AuthenticatedActivitiesResultsRoute
+  '/_authenticated/activities/speech': typeof AuthenticatedActivitiesSpeechRoute
+  '/_authenticated/history/$id': typeof AuthenticatedHistoryIdRoute
+  '/_authenticated/support/$topicId': typeof AuthenticatedSupportTopicIdRoute
+  '/_authenticated/activities/': typeof AuthenticatedActivitiesIndexRoute
+  '/_authenticated/history/': typeof AuthenticatedHistoryIndexRoute
+  '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
+  '/_authenticated/activities/memory/recall': typeof AuthenticatedActivitiesMemoryRecallRoute
+  '/_authenticated/activities/memory/': typeof AuthenticatedActivitiesMemoryIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/accessibility'
+    | '/caregivers'
+    | '/contact'
+    | '/create-account'
+    | '/design'
+    | '/forgot-password'
+    | '/privacy'
+    | '/reset-password'
+    | '/sign-in'
+    | '/appointments'
+    | '/care-plan'
+    | '/dashboard'
+    | '/family'
+    | '/handover'
+    | '/journal'
+    | '/life-story'
+    | '/onboarding'
+    | '/safety'
+    | '/settings'
+    | '/weekly'
+    | '/invite/$token'
+    | '/resources/$slug'
+    | '/resources/'
+    | '/activities/$activityId'
+    | '/activities/cognitive'
+    | '/activities/delayed-recall'
+    | '/activities/library'
+    | '/activities/results'
+    | '/activities/speech'
+    | '/history/$id'
+    | '/support/$topicId'
+    | '/activities/'
+    | '/history/'
+    | '/support/'
+    | '/activities/memory/recall'
+    | '/activities/memory/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/about'
+    | '/accessibility'
+    | '/caregivers'
+    | '/contact'
+    | '/create-account'
+    | '/design'
+    | '/forgot-password'
+    | '/privacy'
+    | '/reset-password'
+    | '/sign-in'
+    | '/appointments'
+    | '/care-plan'
+    | '/dashboard'
+    | '/family'
+    | '/handover'
+    | '/journal'
+    | '/life-story'
+    | '/onboarding'
+    | '/safety'
+    | '/settings'
+    | '/weekly'
+    | '/invite/$token'
+    | '/resources/$slug'
+    | '/resources'
+    | '/activities/$activityId'
+    | '/activities/cognitive'
+    | '/activities/delayed-recall'
+    | '/activities/library'
+    | '/activities/results'
+    | '/activities/speech'
+    | '/history/$id'
+    | '/support/$topicId'
+    | '/activities'
+    | '/history'
+    | '/support'
+    | '/activities/memory/recall'
+    | '/activities/memory'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/about'
+    | '/accessibility'
+    | '/caregivers'
+    | '/contact'
+    | '/create-account'
+    | '/design'
+    | '/forgot-password'
+    | '/privacy'
+    | '/reset-password'
+    | '/sign-in'
+    | '/_authenticated/appointments'
+    | '/_authenticated/care-plan'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/family'
+    | '/_authenticated/handover'
+    | '/_authenticated/journal'
+    | '/_authenticated/life-story'
+    | '/_authenticated/onboarding'
+    | '/_authenticated/safety'
+    | '/_authenticated/settings'
+    | '/_authenticated/weekly'
+    | '/invite/$token'
+    | '/resources/$slug'
+    | '/resources/'
+    | '/_authenticated/activities/$activityId'
+    | '/_authenticated/activities/cognitive'
+    | '/_authenticated/activities/delayed-recall'
+    | '/_authenticated/activities/library'
+    | '/_authenticated/activities/results'
+    | '/_authenticated/activities/speech'
+    | '/_authenticated/history/$id'
+    | '/_authenticated/support/$topicId'
+    | '/_authenticated/activities/'
+    | '/_authenticated/history/'
+    | '/_authenticated/support/'
+    | '/_authenticated/activities/memory/recall'
+    | '/_authenticated/activities/memory/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AboutRoute: typeof AboutRoute
+  AccessibilityRoute: typeof AccessibilityRoute
+  CaregiversRoute: typeof CaregiversRoute
+  ContactRoute: typeof ContactRoute
+  CreateAccountRoute: typeof CreateAccountRoute
+  DesignRoute: typeof DesignRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SignInRoute: typeof SignInRoute
+  InviteTokenRoute: typeof InviteTokenRoute
+  ResourcesSlugRoute: typeof ResourcesSlugRoute
+  ResourcesIndexRoute: typeof ResourcesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +530,353 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accessibility': {
+      id: '/accessibility'
+      path: '/accessibility'
+      fullPath: '/accessibility'
+      preLoaderRoute: typeof AccessibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/caregivers': {
+      id: '/caregivers'
+      path: '/caregivers'
+      fullPath: '/caregivers'
+      preLoaderRoute: typeof CaregiversRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create-account': {
+      id: '/create-account'
+      path: '/create-account'
+      fullPath: '/create-account'
+      preLoaderRoute: typeof CreateAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/appointments': {
+      id: '/_authenticated/appointments'
+      path: '/appointments'
+      fullPath: '/appointments'
+      preLoaderRoute: typeof AuthenticatedAppointmentsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/care-plan': {
+      id: '/_authenticated/care-plan'
+      path: '/care-plan'
+      fullPath: '/care-plan'
+      preLoaderRoute: typeof AuthenticatedCarePlanRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/family': {
+      id: '/_authenticated/family'
+      path: '/family'
+      fullPath: '/family'
+      preLoaderRoute: typeof AuthenticatedFamilyRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/handover': {
+      id: '/_authenticated/handover'
+      path: '/handover'
+      fullPath: '/handover'
+      preLoaderRoute: typeof AuthenticatedHandoverRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/journal': {
+      id: '/_authenticated/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof AuthenticatedJournalRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/life-story': {
+      id: '/_authenticated/life-story'
+      path: '/life-story'
+      fullPath: '/life-story'
+      preLoaderRoute: typeof AuthenticatedLifeStoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/onboarding': {
+      id: '/_authenticated/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/safety': {
+      id: '/_authenticated/safety'
+      path: '/safety'
+      fullPath: '/safety'
+      preLoaderRoute: typeof AuthenticatedSafetyRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/weekly': {
+      id: '/_authenticated/weekly'
+      path: '/weekly'
+      fullPath: '/weekly'
+      preLoaderRoute: typeof AuthenticatedWeeklyRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resources/': {
+      id: '/resources/'
+      path: '/resources'
+      fullPath: '/resources/'
+      preLoaderRoute: typeof ResourcesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resources/$slug': {
+      id: '/resources/$slug'
+      path: '/resources/$slug'
+      fullPath: '/resources/$slug'
+      preLoaderRoute: typeof ResourcesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/activities/': {
+      id: '/_authenticated/activities/'
+      path: '/activities'
+      fullPath: '/activities/'
+      preLoaderRoute: typeof AuthenticatedActivitiesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/$activityId': {
+      id: '/_authenticated/activities/$activityId'
+      path: '/activities/$activityId'
+      fullPath: '/activities/$activityId'
+      preLoaderRoute: typeof AuthenticatedActivitiesActivityIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/cognitive': {
+      id: '/_authenticated/activities/cognitive'
+      path: '/activities/cognitive'
+      fullPath: '/activities/cognitive'
+      preLoaderRoute: typeof AuthenticatedActivitiesCognitiveRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/delayed-recall': {
+      id: '/_authenticated/activities/delayed-recall'
+      path: '/activities/delayed-recall'
+      fullPath: '/activities/delayed-recall'
+      preLoaderRoute: typeof AuthenticatedActivitiesDelayedRecallRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/library': {
+      id: '/_authenticated/activities/library'
+      path: '/activities/library'
+      fullPath: '/activities/library'
+      preLoaderRoute: typeof AuthenticatedActivitiesLibraryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/results': {
+      id: '/_authenticated/activities/results'
+      path: '/activities/results'
+      fullPath: '/activities/results'
+      preLoaderRoute: typeof AuthenticatedActivitiesResultsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/speech': {
+      id: '/_authenticated/activities/speech'
+      path: '/activities/speech'
+      fullPath: '/activities/speech'
+      preLoaderRoute: typeof AuthenticatedActivitiesSpeechRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/history/': {
+      id: '/_authenticated/history/'
+      path: '/history'
+      fullPath: '/history/'
+      preLoaderRoute: typeof AuthenticatedHistoryIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/history/$id': {
+      id: '/_authenticated/history/$id'
+      path: '/history/$id'
+      fullPath: '/history/$id'
+      preLoaderRoute: typeof AuthenticatedHistoryIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/support/': {
+      id: '/_authenticated/support/'
+      path: '/support'
+      fullPath: '/support/'
+      preLoaderRoute: typeof AuthenticatedSupportIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/support/$topicId': {
+      id: '/_authenticated/support/$topicId'
+      path: '/support/$topicId'
+      fullPath: '/support/$topicId'
+      preLoaderRoute: typeof AuthenticatedSupportTopicIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/memory/': {
+      id: '/_authenticated/activities/memory/'
+      path: '/activities/memory'
+      fullPath: '/activities/memory/'
+      preLoaderRoute: typeof AuthenticatedActivitiesMemoryIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/activities/memory/recall': {
+      id: '/_authenticated/activities/memory/recall'
+      path: '/activities/memory/recall'
+      fullPath: '/activities/memory/recall'
+      preLoaderRoute: typeof AuthenticatedActivitiesMemoryRecallRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedAppointmentsRoute: typeof AuthenticatedAppointmentsRoute
+  AuthenticatedCarePlanRoute: typeof AuthenticatedCarePlanRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedFamilyRoute: typeof AuthenticatedFamilyRoute
+  AuthenticatedHandoverRoute: typeof AuthenticatedHandoverRoute
+  AuthenticatedJournalRoute: typeof AuthenticatedJournalRoute
+  AuthenticatedLifeStoryRoute: typeof AuthenticatedLifeStoryRoute
+  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedSafetyRoute: typeof AuthenticatedSafetyRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedWeeklyRoute: typeof AuthenticatedWeeklyRoute
+  AuthenticatedActivitiesActivityIdRoute: typeof AuthenticatedActivitiesActivityIdRoute
+  AuthenticatedActivitiesCognitiveRoute: typeof AuthenticatedActivitiesCognitiveRoute
+  AuthenticatedActivitiesDelayedRecallRoute: typeof AuthenticatedActivitiesDelayedRecallRoute
+  AuthenticatedActivitiesLibraryRoute: typeof AuthenticatedActivitiesLibraryRoute
+  AuthenticatedActivitiesResultsRoute: typeof AuthenticatedActivitiesResultsRoute
+  AuthenticatedActivitiesSpeechRoute: typeof AuthenticatedActivitiesSpeechRoute
+  AuthenticatedHistoryIdRoute: typeof AuthenticatedHistoryIdRoute
+  AuthenticatedSupportTopicIdRoute: typeof AuthenticatedSupportTopicIdRoute
+  AuthenticatedActivitiesIndexRoute: typeof AuthenticatedActivitiesIndexRoute
+  AuthenticatedHistoryIndexRoute: typeof AuthenticatedHistoryIndexRoute
+  AuthenticatedSupportIndexRoute: typeof AuthenticatedSupportIndexRoute
+  AuthenticatedActivitiesMemoryRecallRoute: typeof AuthenticatedActivitiesMemoryRecallRoute
+  AuthenticatedActivitiesMemoryIndexRoute: typeof AuthenticatedActivitiesMemoryIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAppointmentsRoute: AuthenticatedAppointmentsRoute,
+  AuthenticatedCarePlanRoute: AuthenticatedCarePlanRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedFamilyRoute: AuthenticatedFamilyRoute,
+  AuthenticatedHandoverRoute: AuthenticatedHandoverRoute,
+  AuthenticatedJournalRoute: AuthenticatedJournalRoute,
+  AuthenticatedLifeStoryRoute: AuthenticatedLifeStoryRoute,
+  AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedSafetyRoute: AuthenticatedSafetyRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedWeeklyRoute: AuthenticatedWeeklyRoute,
+  AuthenticatedActivitiesActivityIdRoute:
+    AuthenticatedActivitiesActivityIdRoute,
+  AuthenticatedActivitiesCognitiveRoute: AuthenticatedActivitiesCognitiveRoute,
+  AuthenticatedActivitiesDelayedRecallRoute:
+    AuthenticatedActivitiesDelayedRecallRoute,
+  AuthenticatedActivitiesLibraryRoute: AuthenticatedActivitiesLibraryRoute,
+  AuthenticatedActivitiesResultsRoute: AuthenticatedActivitiesResultsRoute,
+  AuthenticatedActivitiesSpeechRoute: AuthenticatedActivitiesSpeechRoute,
+  AuthenticatedHistoryIdRoute: AuthenticatedHistoryIdRoute,
+  AuthenticatedSupportTopicIdRoute: AuthenticatedSupportTopicIdRoute,
+  AuthenticatedActivitiesIndexRoute: AuthenticatedActivitiesIndexRoute,
+  AuthenticatedHistoryIndexRoute: AuthenticatedHistoryIndexRoute,
+  AuthenticatedSupportIndexRoute: AuthenticatedSupportIndexRoute,
+  AuthenticatedActivitiesMemoryRecallRoute:
+    AuthenticatedActivitiesMemoryRecallRoute,
+  AuthenticatedActivitiesMemoryIndexRoute:
+    AuthenticatedActivitiesMemoryIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AboutRoute: AboutRoute,
+  AccessibilityRoute: AccessibilityRoute,
+  CaregiversRoute: CaregiversRoute,
+  ContactRoute: ContactRoute,
+  CreateAccountRoute: CreateAccountRoute,
+  DesignRoute: DesignRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SignInRoute: SignInRoute,
+  InviteTokenRoute: InviteTokenRoute,
+  ResourcesSlugRoute: ResourcesSlugRoute,
+  ResourcesIndexRoute: ResourcesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

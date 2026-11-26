@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -12,6 +13,18 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ThemeProvider, themeInitScript } from "@/lib/theme";
+import { IntroVeil } from "@/components/brand/intro-veil";
+import { SiteHeader, SiteFooter } from "@/components/layout/site-header";
+import { Toaster } from "@/components/ui/sonner";
+import { SmoothScroll } from "@/components/layout/smooth-scroll";
+import { AuraParticles } from "@/components/brand/aura-particles";
+import { AuthFooterLine } from "@/components/auth/auth-layout";
+
+const AUTH_PATHS = ["/sign-in", "/create-account", "/forgot-password"];
+import { supabase } from "@/integrations/supabase/client";
+import { getCurrentUser } from "@/services/auth";
+import { ParallaxDriver } from "@/components/layout/parallax-driver";
 
 function NotFoundComponent() {
   return (
@@ -75,26 +88,19 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Cogniscreen — Cognitive health support for families" },
+      { name: "description", content: "Calm, clear support for cognitive health and dementia care." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap" },
+      { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -106,8 +112,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <HeadContent />
       </head>
       <body>
@@ -120,11 +127,49 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_OUT") queryClient.setQueryData(["auth-user"], null);
+      window.setTimeout(async () => {
+        if (event !== "SIGNED_OUT") {
+          const user = await getCurrentUser().catch(() => null);
+          queryClient.setQueryData(["auth-user"], user);
+          await queryClient.invalidateQueries();
+        }
+        await router.invalidate();
+      }, 0);
+    });
+    return () => subscription.subscription.unsubscribe();
+  }, [queryClient, router]);
+  // The signed-in app (/_authenticated) has its own sidebar shell, so the marketing header/footer stay off there.
+  const inApp = useRouterState({ select: (s) => s.matches.some((m) => m.routeId.startsWith("/_authenticated")) });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <ThemeProvider>
+        <IntroVeil />
+        {!AUTH_PATHS.includes(pathname) && <SmoothScroll />}
+        <ParallaxDriver />
+        {!inApp && <AuraParticles />}
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">Skip to content</a>
+        <div className="flex min-h-dvh flex-col">
+          {inApp ? <Outlet /> : (
+            <>
+              <SiteHeader />
+              <main id="main" className="relative flex-1">
+                <div key={pathname} className="animate-page-in">
+                  <Outlet />
+                </div>
+              </main>
+              {AUTH_PATHS.includes(pathname) ? <AuthFooterLine /> : <SiteFooter />}
+            </>
+          )}
+        </div>
+        <Toaster />
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

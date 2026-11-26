@@ -14,16 +14,188 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      care_connections: {
+        Row: {
+          created_at: string
+          emergency_notify: boolean
+          id: string
+          invite_email: string
+          invite_token: string
+          kind: Database["public"]["Enums"]["connection_kind"]
+          member_id: string | null
+          older_adult_id: string
+          responded_at: string | null
+          share_appointments: boolean
+          share_care_plan: boolean
+          share_journal: boolean
+          share_life_story: boolean
+          share_recordings: boolean
+          status: Database["public"]["Enums"]["connection_status"]
+        }
+        Insert: {
+          created_at?: string
+          emergency_notify?: boolean
+          id?: string
+          invite_email: string
+          invite_token?: string
+          kind: Database["public"]["Enums"]["connection_kind"]
+          member_id?: string | null
+          older_adult_id: string
+          responded_at?: string | null
+          share_appointments?: boolean
+          share_care_plan?: boolean
+          share_journal?: boolean
+          share_life_story?: boolean
+          share_recordings?: boolean
+          status?: Database["public"]["Enums"]["connection_status"]
+        }
+        Update: {
+          created_at?: string
+          emergency_notify?: boolean
+          id?: string
+          invite_email?: string
+          invite_token?: string
+          kind?: Database["public"]["Enums"]["connection_kind"]
+          member_id?: string | null
+          older_adult_id?: string
+          responded_at?: string | null
+          share_appointments?: boolean
+          share_care_plan?: boolean
+          share_journal?: boolean
+          share_life_story?: boolean
+          share_recordings?: boolean
+          status?: Database["public"]["Enums"]["connection_status"]
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          account_type: Database["public"]["Enums"]["account_type"] | null
+          created_at: string
+          display_name: string
+          id: string
+          onboarded: boolean
+          organization: string | null
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          account_type?: Database["public"]["Enums"]["account_type"] | null
+          created_at?: string
+          display_name?: string
+          id: string
+          onboarded?: boolean
+          organization?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          account_type?: Database["public"]["Enums"]["account_type"] | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          onboarded?: boolean
+          organization?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      trusted_contacts: {
+        Row: {
+          created_at: string
+          email: string | null
+          emergency_contact: boolean
+          id: string
+          name: string
+          owner_id: string
+          phone: string | null
+          relationship: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          emergency_contact?: boolean
+          id?: string
+          name: string
+          owner_id: string
+          phone?: string | null
+          relationship?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          emergency_contact?: boolean
+          id?: string
+          name?: string
+          owner_id?: string
+          phone?: string | null
+          relationship?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      choose_account: {
+        Args: {
+          _account_type: Database["public"]["Enums"]["account_type"]
+          _display_name: string
+          _organization: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: undefined
+      }
+      get_invitation: {
+        Args: { _token: string }
+        Returns: {
+          invite_email: string
+          inviter_name: string
+          kind: Database["public"]["Enums"]["connection_kind"]
+          status: Database["public"]["Enums"]["connection_status"]
+        }[]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      respond_invitation: {
+        Args: { _accept: boolean; _token: string }
+        Returns: undefined
+      }
+      username_available: { Args: { _username: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      account_type: "independent" | "with_family" | "professional_care"
+      app_role: "older_adult" | "family_member" | "care_professional"
+      connection_kind: "family" | "professional"
+      connection_status: "pending" | "active" | "declined" | "revoked"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +322,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_type: ["independent", "with_family", "professional_care"],
+      app_role: ["older_adult", "family_member", "care_professional"],
+      connection_kind: ["family", "professional"],
+      connection_status: ["pending", "active", "declined", "revoked"],
+    },
   },
 } as const

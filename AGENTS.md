@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Imported application architecture
+- Keep the current TanStack bootstrap and generated Cloud clients; imported source must not overwrite platform bindings or framework pins because preview and publishing depend on them.
+- Protected app screens use the imported sidebar under the client-only `_authenticated` parent; check Cloud identity before child loaders and retain the original public URLs because refreshes must not leak protected content or redirect-loop.
+- Auth identity changes have one root subscription and share an `auth-user` query cache because competing listeners can refetch after sign-out.
+- Visual memory extends the existing persisted activity session and writes its averaged score through the original results service because the merged flow must feed the same history.
+- Bundled portrait media is served through asset pointers because binary uploads should not live in app source.

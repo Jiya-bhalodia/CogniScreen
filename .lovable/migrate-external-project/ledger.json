@@ -1,0 +1,86 @@
+[
+  {
+    "capability": "application code",
+    "source": "merged dementia-main archive",
+    "outcome": "migrate",
+    "status": "in_progress",
+    "next_action": "Import all content routes and memory module"
+  },
+  {
+    "capability": "database schema",
+    "source": "four tables and associated functions in source migration",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Apply schema in Lovable Cloud with access boundaries"
+  },
+  {
+    "capability": "existing database records",
+    "source": "not present in either archive",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "User must supply CSV or JSON exports"
+  },
+  {
+    "capability": "existing auth identities",
+    "source": "not present in either archive",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "User must supply users export with original IDs and emails"
+  },
+  {
+    "capability": "authorization",
+    "source": "roles, own profiles, consent-based care connections",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Verify ownership boundaries on new Cloud"
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "bundled sign-in portrait",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Store portrait using project assets"
+  },
+  {
+    "capability": "external providers",
+    "source": "Google and Apple managed sign-in",
+    "outcome": "preserve",
+    "status": "configured",
+    "next_action": "Verify sign-in through new Cloud"
+  },
+  {
+    "capability": "public endpoints and callbacks",
+    "source": "username signup server function, sign-in and reset callbacks",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Adapt to new generated clients and retain paths"
+  },
+  {
+    "capability": "schedules and webhooks",
+    "source": "no active call sites detected",
+    "outcome": "none_detected",
+    "status": "verified",
+    "next_action": "None"
+  },
+  {
+    "capability": "secrets",
+    "source": "old environment excluded from archives",
+    "outcome": "replace",
+    "status": "configured",
+    "next_action": "Use new managed Cloud binding"
+  },
+  {
+    "capability": "cutover",
+    "source": "not published",
+    "outcome": "pending",
+    "status": "pending",
+    "next_action": "Publish only after user review"
+  },
+  {
+    "capability": "verification",
+    "source": "source tests passed in downloadable package",
+    "outcome": "verify",
+    "status": "pending",
+    "next_action": "Test imported routes and signed-in memory flow"
+  }
+]
