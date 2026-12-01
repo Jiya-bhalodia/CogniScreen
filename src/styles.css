@@ -817,3 +817,17 @@ html.reduce-motion .aurora, html.reduce-motion .glow-orb, html.reduce-motion .bl
 html.reduce-motion .auth-dot { display: none; }
 html.reduce-motion .auth-stagger > *, html.reduce-motion .auth-photo-note { animation: none !important; }
 html.reduce-motion .auth-photo { transform: none !important; }
+
+@media print {
+  .results-page {
+    max-width: none !important;
+  }
+  .results-page .results-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .results-page .results-actions,
+  .results-page .print-hide {
+    display: none !important;
+  }
+}
