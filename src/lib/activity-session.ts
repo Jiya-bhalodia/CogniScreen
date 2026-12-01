@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { readJson, writeJson } from "@/lib/services/storage";
+import type { SpeechAnalysisResult } from "@/lib/services/speechService";
 
-export type SpeechResult = { transcript: string; durationSec: number } | null;
+export type SpeechResult = SpeechAnalysisResult | null;
 export type SessionScores = {
   cognitive: number | null;
   memory: number | null;
@@ -21,6 +22,7 @@ export type ActivitySession = {
   recallSubmitted: boolean;
   delayedSubmitted: boolean;
   memoryStudyStartedAt: number | null;
+  speechPrompt: string | null;
   speechResult: SpeechResult;
   delayedSelection: string[];
   scores: SessionScores;
@@ -54,6 +56,7 @@ export const emptySession: ActivitySession = {
   recallSubmitted: false,
   delayedSubmitted: false,
   memoryStudyStartedAt: null,
+  speechPrompt: null,
 };
 
 let state: ActivitySession = emptySession;

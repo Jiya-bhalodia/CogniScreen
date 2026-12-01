@@ -7,3 +7,4 @@ export * from "./timer-ring";
 export * from "./word-chips-input";
 export * from "./recall-grid";
 export * from "./score-list";
+export { SpeechInputButton } from "./activity-controls";

@@ -7,7 +7,9 @@ import { authService, resultsService } from "@/lib/services";
 
 export const Route = createFileRoute("/_authenticated/activities/results")({
   head: () => ({
-    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
+    meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Your results — Cogniscreen" },
       { name: "description", content: "Step 4: how today's activities went." },
       { property: "og:title", content: "Your results — Cogniscreen" },
@@ -62,6 +64,11 @@ function ResultsPage() {
               { label: "Speaking", value: session.scores.speech },
             ]}
           />
+          {session.speechResult === null && (
+            <p className="mt-5 rounded-2xl border border-border bg-secondary px-4 py-3 text-muted-foreground">
+              Speaking activity skipped
+            </p>
+          )}
         </div>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button size="lg" asChild>
