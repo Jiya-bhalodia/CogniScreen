@@ -80,13 +80,18 @@ describe("connected visual memory flow", () => {
     cleanup();
 
     render(<Speech />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    const input = screen.getByRole("textbox", { name: "Animals you named" });
-    fireEvent.change(input, { target: { value: "cat" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    const typeInstead = screen.queryByRole("button", { name: "Type instead" });
+    if (typeInstead) fireEvent.click(typeInstead);
+    const input = screen.getByRole("textbox", { name: "Your answer" });
+    fireEvent.change(input, { target: { value: "I spoke about my day in detail" } });
+    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+    await waitFor(
+      () =>
+        expect(sessionStore.get().speechResult?.transcript).toBe("I spoke about my day in detail"),
+      { timeout: 2000 },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(navigate).toHaveBeenLastCalledWith({ to: "/activities/delayed-recall" });
-    expect(sessionStore.get().speechResult?.transcript).toBe("cat");
     cleanup();
 
     render(<Delayed />);

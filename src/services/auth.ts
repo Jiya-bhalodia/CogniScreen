@@ -1,15 +1,10 @@
-/**
- * Authentication backed by Lovable Cloud. Passwords are verified server-side;
- * the browser only holds the session the auth service issues.
- */
-import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
-import type { Database } from "@/integrations/supabase/types";
-import { identifierToAuthEmail, isEmailLike } from "@/lib/password-rules";
-import { signUpWithUsername } from "@/services/username-signup.functions";
+const ACCOUNTS_KEY = "cogniscreen-local-accounts";
+const SESSION_KEY = "cogniscreen-local-session";
+const AUTH_EVENT = "cogniscreen-auth-change";
+const PBKDF2_ITERATIONS = 100_000;
 
-export type AppRole = Database["public"]["Enums"]["app_role"];
-export type AccountType = Database["public"]["Enums"]["account_type"];
+export type AppRole = "older_adult" | "family_member" | "care_professional";
+export type AccountType = "independent" | "with_family" | "professional_care";
 
 export type AppUser = {
   id: string;
@@ -33,45 +28,137 @@ export const roleLabels: Record<AppRole, string> = {
   care_professional: "Care professional",
 };
 
-export async function getCurrentUser(): Promise<AppUser | null> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const [{ data: profile }, { data: roles }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-    supabase.from("user_roles").select("role").eq("user_id", user.id),
-  ]);
-  const meta = user.user_metadata ?? {};
-  const name = profile?.display_name || meta["display_name"] || meta["full_name"] || meta["name"] || user.email?.split("@")[0] || "Friend";
+type StoredAccount = {
+  id: string;
+  name: string;
+  email: string;
+  salt: string;
+  passwordHash: string;
+  onboarded: boolean;
+  role: AppRole | null;
+  accountType: AccountType | null;
+  organization: string | null;
+};
+
+type Session = Pick<AppUser, "id" | "name" | "email">;
+type AuthEvent = "SIGNED_IN" | "SIGNED_OUT" | "USER_UPDATED";
+type AuthListener = (event: AuthEvent, user: AppUser | null) => void;
+const listeners = new Set<AuthListener>();
+
+function storage(): Storage | null {
+  return typeof window === "undefined" ? null : window.localStorage;
+}
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const value = storage()?.getItem(key);
+    return value ? (JSON.parse(value) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write<T>(key: string, value: T) {
+  storage()?.setItem(key, JSON.stringify(value));
+}
+
+function remove(key: string) {
+  storage()?.removeItem(key);
+}
+
+function randomId() {
+  return (
+    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
+function bytesToBase64(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+async function hashPassword(password: string, salt: Uint8Array) {
+  if (!globalThis.crypto?.subtle)
+    throw new Error("Secure password storage is unavailable in this browser.");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: salt as unknown as BufferSource,
+      iterations: PBKDF2_ITERATIONS,
+      hash: "SHA-256",
+    },
+    key,
+    256,
+  );
+  return bytesToBase64(new Uint8Array(bits));
+}
+
+async function verifyPassword(password: string, account: StoredAccount) {
+  const candidate = await hashPassword(password, base64ToBytes(account.salt));
+  return candidate === account.passwordHash;
+}
+
+function accounts() {
+  return read<StoredAccount[]>(ACCOUNTS_KEY, []);
+}
+
+function toUser(account: StoredAccount): AppUser {
   return {
-    id: user.id,
-    name,
-    email: user.email ?? "",
-    onboarded: !!profile?.onboarded,
-    role: (roles?.[0]?.role as AppRole | undefined) ?? null,
-    accountType: profile?.account_type ?? null,
-    organization: profile?.organization ?? null,
+    id: account.id,
+    name: account.name,
+    email: account.email,
+    onboarded: account.onboarded,
+    role: account.role,
+    accountType: account.accountType,
+    organization: account.organization,
   };
 }
 
-function friendly(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes("invalid login")) return "That email and password don't match an account. Check them and try again.";
-  if (m.includes("email not confirmed")) return "Please confirm your email first — check your inbox for the link we sent.";
-  if (m.includes("already registered") || m.includes("already exists")) return "An account with this email already exists. Sign in instead.";
-  if (m.includes("pwned") || m.includes("leaked") || m.includes("weak")) return "This password has appeared in a data breach or is too weak. Please choose another.";
-  if (m.includes("rate limit")) return "Too many attempts. Please wait a minute and try again.";
-  return message;
+function sessionUser(user: AppUser): Session {
+  return { id: user.id, name: user.name, email: user.email };
 }
 
-/** Accepts a username or an email address. */
-export async function signIn(identifier: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email: identifierToAuthEmail(identifier), password });
-  if (error) {
-    if (error.message.toLowerCase().includes("invalid login")) {
-      throw new Error("That username or email and password don't match an account. If you signed up with Google or Apple, use that button instead.");
-    }
-    throw new Error(friendly(error.message));
-  }
+function emit(event: AuthEvent, user: AppUser | null) {
+  for (const listener of listeners) listener(event, user);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_EVENT));
+}
+
+function currentAccount() {
+  const session = read<Session | null>(SESSION_KEY, null);
+  return session ? (accounts().find((account) => account.id === session.id) ?? null) : null;
+}
+
+export async function getCurrentUser(): Promise<AppUser | null> {
+  const account = currentAccount();
+  return account ? toUser(account) : null;
+}
+
+export function onAuthStateChange(listener: AuthListener) {
+  listeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === SESSION_KEY)
+      void getCurrentUser().then((user) => listener(user ? "SIGNED_IN" : "SIGNED_OUT", user));
+  };
+  window.addEventListener("storage", handleStorage);
+  return {
+    unsubscribe() {
+      listeners.delete(listener);
+      window.removeEventListener("storage", handleStorage);
+    },
+  };
 }
 
 export type SignUpInput = {
@@ -81,83 +168,122 @@ export type SignUpInput = {
   role: AppRole;
   accountType?: AccountType | undefined;
   organization?: string | undefined;
-  next?: string | undefined;
 };
 
-/** Returns "confirm" when the user must click the email link before signing in. */
-export async function signUp(input: SignUpInput): Promise<"confirm" | "signed-in"> {
-  if (!isEmailLike(input.email)) {
-    const r = await signUpWithUsername({ data: {
-      username: input.email.trim().toLowerCase(), password: input.password, name: input.name.trim(),
-      role: input.role, accountType: input.accountType, organization: input.organization?.trim() || undefined,
-    } });
-    if (!r.ok) throw new Error(r.error);
-    await signIn(input.email, input.password);
-    return "signed-in";
+export async function signIn(email: string, password: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const account = accounts().find((candidate) => candidate.email === normalizedEmail);
+  if (!account || !(await verifyPassword(password, account))) {
+    throw new Error("Email or password is incorrect");
   }
-  const redirect = `${window.location.origin}${input.next ?? "/onboarding"}`;
-  const { data, error } = await supabase.auth.signUp({
-    email: input.email.trim().toLowerCase(),
-    password: input.password,
-    options: {
-      emailRedirectTo: redirect,
-      data: {
-        display_name: input.name.trim(),
-        role: input.role,
-        account_type: input.role === "older_adult" ? input.accountType : undefined,
-        organization: input.role === "care_professional" ? input.organization?.trim() : undefined,
-      },
-    },
-  });
-  if (error) throw new Error(friendly(error.message));
-  // An existing email returns a user with no identities — don't create a duplicate.
-  if (data.user && (data.user.identities?.length ?? 0) === 0) {
-    throw new Error("An account with this email already exists. Sign in instead, or use “Forgot your password?”.");
-  }
-  return data.session ? "signed-in" : "confirm";
+  const user = toUser(account);
+  write(SESSION_KEY, sessionUser(user));
+  emit("SIGNED_IN", user);
 }
 
-export async function signInWithProvider(provider: "google" | "apple") {
-  const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin + "/sign-in" });
-  if (result.error) throw new Error(friendly(result.error.message ?? `Couldn't continue with ${provider}.`));
-  return result.redirected ? "redirected" : "signed-in";
+export async function signUp(input: SignUpInput): Promise<"signed-in"> {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    throw new Error("Enter a valid email address, like name@example.com.");
+  }
+  if (input.password.length < 8) throw new Error("Your password must be at least 8 characters.");
+  if (accounts().some((account) => account.email === email)) {
+    throw new Error("An account with this email already exists. Sign in instead.");
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const account: StoredAccount = {
+    id: randomId(),
+    name: name || "Friend",
+    email,
+    salt: bytesToBase64(salt),
+    passwordHash: await hashPassword(input.password, salt),
+    onboarded: false,
+    role: input.role ?? null,
+    accountType: input.accountType ?? null,
+    organization: input.organization?.trim() || null,
+  };
+  write(ACCOUNTS_KEY, [...accounts(), account]);
+  const user = toUser(account);
+  write(SESSION_KEY, sessionUser(user));
+  emit("SIGNED_IN", user);
+  return "signed-in";
+}
+
+export async function signInWithProvider(_provider: "google" | "apple") {
+  throw new Error("Social sign-in is unavailable while local authentication is enabled.");
 }
 
 export async function signOut() {
-  await supabase.auth.signOut();
+  remove(SESSION_KEY);
+  emit("SIGNED_OUT", null);
 }
 
-export async function sendPasswordReset(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-    redirectTo: `${window.location.origin}/reset-password`,
-  });
-  if (error) throw new Error(friendly(error.message));
+export async function sendPasswordReset(_email: string) {
+  throw new Error("Password reset will be available soon. No email was sent.");
 }
 
 export async function updatePassword(password: string) {
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) throw new Error(friendly(error.message));
+  if (password.length < 8) throw new Error("Your password must be at least 8 characters.");
+  const account = currentAccount();
+  if (!account) throw new Error("Sign in before changing your password.");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const updated = {
+    ...account,
+    salt: bytesToBase64(salt),
+    passwordHash: await hashPassword(password, salt),
+  };
+  write(
+    ACCOUNTS_KEY,
+    accounts().map((candidate) => (candidate.id === account.id ? updated : candidate)),
+  );
+  emit("USER_UPDATED", toUser(updated));
 }
 
-export async function chooseAccount(role: AppRole, accountType: AccountType | null, name: string, organization?: string) {
-  const { error } = await supabase.rpc("choose_account", {
-    _role: role,
-    _account_type: accountType as AccountType,
-    _display_name: name.trim(),
-    _organization: organization?.trim() ?? "",
-  });
-  if (error) throw new Error(error.message);
+export async function chooseAccount(
+  role: AppRole,
+  accountType: AccountType | null,
+  name: string,
+  organization?: string,
+) {
+  const account = currentAccount();
+  if (!account) throw new Error("Sign in before choosing an account type.");
+  const updated = {
+    ...account,
+    role,
+    accountType,
+    name: name.trim() || account.name,
+    organization: organization?.trim() || null,
+  };
+  write(
+    ACCOUNTS_KEY,
+    accounts().map((candidate) => (candidate.id === account.id ? updated : candidate)),
+  );
+  write(SESSION_KEY, sessionUser(toUser(updated)));
+  emit("USER_UPDATED", toUser(updated));
 }
 
 export async function markOnboarded(user: AppUser, name?: string): Promise<AppUser> {
-  const patch: { onboarded: boolean; display_name?: string; updated_at: string } = { onboarded: true, updated_at: new Date().toISOString() };
-  if (name?.trim()) patch.display_name = name.trim().slice(0, 100);
-  const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
-  if (error) throw new Error(error.message);
-  return { ...user, onboarded: true, name: patch.display_name ?? user.name };
+  const account = accounts().find((candidate) => candidate.id === user.id);
+  if (!account) throw new Error("Your local account could not be found.");
+  const updated = {
+    ...account,
+    onboarded: true,
+    name: name?.trim() ? name.trim().slice(0, 100) : account.name,
+  };
+  write(
+    ACCOUNTS_KEY,
+    accounts().map((candidate) => (candidate.id === account.id ? updated : candidate)),
+  );
+  const nextUser = toUser(updated);
+  write(SESSION_KEY, sessionUser(nextUser));
+  emit("USER_UPDATED", nextUser);
+  return nextUser;
 }
 
 /** Only same-origin relative paths are allowed as post-auth destinations. */
 export function safeNext(next: unknown): string | undefined {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : undefined;
+  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
+    ? next
+    : undefined;
 }

@@ -9,7 +9,7 @@ export function validateEmail(email: string): string | null {
 }
 
 export const passwordRules = [
-  { id: "length", label: "At least 10 characters", test: (p: string) => p.length >= 10 },
+  { id: "length", label: "At least 8 characters", test: (p: string) => p.length >= 8 },
   { id: "upper", label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
   { id: "lower", label: "One lowercase letter", test: (p: string) => /[a-z]/.test(p) },
   { id: "number", label: "One number", test: (p: string) => /\d/.test(p) },
@@ -24,7 +24,10 @@ export function passwordMeetsRules(password: string) {
   return password.length <= 72 && passwordRules.every((r) => r.test(password));
 }
 
-export type Strength = { score: 0 | 1 | 2 | 3 | 4; label: "Too weak" | "Weak" | "Fair" | "Good" | "Strong" };
+export type Strength = {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: "Too weak" | "Weak" | "Fair" | "Good" | "Strong";
+};
 
 export function passwordStrength(password: string): Strength {
   if (!password) return { score: 0, label: "Too weak" };
@@ -34,27 +37,4 @@ export function passwordStrength(password: string): Strength {
   const s = Math.min(4, score) as Strength["score"];
   const labels: Strength["label"][] = ["Too weak", "Weak", "Fair", "Good", "Strong"];
   return { score: s, label: labels[s] ?? "Too weak" };
-}
-
-/** Usernames: 3–30 lowercase letters, numbers, dots or underscores. */
-export const USERNAME_RE = /^[a-z0-9_.]{3,30}$/;
-/** Username-only accounts get a private, non-deliverable sign-in address. */
-export const USERNAME_EMAIL_DOMAIN = "users.cogniscreen.local";
-
-export function isEmailLike(value: string) {
-  return value.includes("@");
-}
-
-export function validateIdentifier(value: string): string | null {
-  const v = value.trim();
-  if (!v) return "Enter your username or email address.";
-  if (isEmailLike(v)) return validateEmail(v);
-  if (!USERNAME_RE.test(v.toLowerCase())) return "Usernames are 3–30 characters: letters, numbers, dots or underscores.";
-  return null;
-}
-
-/** Turns what the person typed into the address used to sign in. */
-export function identifierToAuthEmail(value: string) {
-  const v = value.trim().toLowerCase();
-  return isEmailLike(v) ? v : `${v}@${USERNAME_EMAIL_DOMAIN}`;
 }

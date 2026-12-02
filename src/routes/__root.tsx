@@ -22,8 +22,7 @@ import { AuraParticles } from "@/components/brand/aura-particles";
 import { AuthFooterLine } from "@/components/auth/auth-layout";
 
 const AUTH_PATHS = ["/sign-in", "/create-account", "/forgot-password"];
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/services/auth";
+import { onAuthStateChange } from "@/services/auth";
 import { ParallaxDriver } from "@/components/layout/parallax-driver";
 
 function NotFoundComponent() {
@@ -92,14 +91,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Cogniscreen — Cognitive health support for families" },
-      { name: "description", content: "Calm, clear support for cognitive health and dementia care." },
+      {
+        name: "description",
+        content: "Calm, clear support for cognitive health and dementia care.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap",
+      },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -129,22 +134,18 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   useEffect(() => {
-    const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+    const subscription = onAuthStateChange((event, user) => {
       if (event === "SIGNED_OUT") queryClient.setQueryData(["auth-user"], null);
-      window.setTimeout(async () => {
-        if (event !== "SIGNED_OUT") {
-          const user = await getCurrentUser().catch(() => null);
-          queryClient.setQueryData(["auth-user"], user);
-          await queryClient.invalidateQueries();
-        }
-        await router.invalidate();
-      }, 0);
+      else queryClient.setQueryData(["auth-user"], user);
+      void queryClient.invalidateQueries();
+      void router.invalidate();
     });
-    return () => subscription.subscription.unsubscribe();
+    return () => subscription.unsubscribe();
   }, [queryClient, router]);
   // The signed-in app (/_authenticated) has its own sidebar shell, so the marketing header/footer stay off there.
-  const inApp = useRouterState({ select: (s) => s.matches.some((m) => m.routeId.startsWith("/_authenticated")) });
+  const inApp = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId.startsWith("/_authenticated")),
+  });
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
@@ -154,9 +155,16 @@ function RootComponent() {
         {!AUTH_PATHS.includes(pathname) && <SmoothScroll />}
         <ParallaxDriver />
         {!inApp && <AuraParticles />}
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">Skip to content</a>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2"
+        >
+          Skip to content
+        </a>
         <div className="flex min-h-dvh flex-col">
-          {inApp ? <Outlet /> : (
+          {inApp ? (
+            <Outlet />
+          ) : (
             <>
               <SiteHeader />
               <main id="main" className="relative flex-1">

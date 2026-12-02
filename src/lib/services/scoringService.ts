@@ -178,8 +178,10 @@ export const scoringService: ScoringService = {
   scoreMemory(targets, selected) {
     return scoreRecall(targets, selected);
   },
-  scoreSpeech() {
-    return 0;
+  scoreSpeech(transcript) {
+    const words = transcript.trim().split(/\s+/).filter(Boolean);
+    const uniqueWords = new Set(words.map((word) => word.toLocaleLowerCase())).size;
+    return Math.min(100, Math.round((uniqueWords / 30) * 100));
   },
 };
 

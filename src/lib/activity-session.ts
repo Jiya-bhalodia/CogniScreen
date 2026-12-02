@@ -11,6 +11,7 @@ export type SessionScores = {
 
 export type ActivitySession = {
   cognitiveAnswers: Record<string, string>;
+  cognitiveScreenIndex: number;
   memoryTargets: string[];
   /** 3 words to remember, asked again later */
   cognitiveWords: string[];
@@ -37,6 +38,7 @@ export type ActivitySession = {
 const KEY = "cogniscreen-activity-session";
 export const emptySession: ActivitySession = {
   cognitiveAnswers: {},
+  cognitiveScreenIndex: 0,
   memoryTargets: [],
   cognitiveWords: [],
   recallSelection: [],
