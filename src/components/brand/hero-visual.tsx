@@ -1,71 +1,162 @@
-import { Compass, NotebookPen, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Activity, Brain, CalendarDays, Mic, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/**
- * Original abstract hero composition: layered translucent light, drifting
- * organic forms and soft concentric rings — a quiet "field of connection"
- * rather than a stock image. Pure CSS + SVG, no heavy assets.
- */
+const SCORE = 82;
+const CIRCUMFERENCE = 2 * Math.PI * 42;
+
+function motionReduced() {
+  return typeof document !== "undefined" && (
+    document.documentElement.classList.contains("reduce-motion") ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+/** A quiet product preview that shows the shape of Cogniscreen at a glance. */
 export function HeroVisual({ className }: { className?: string }) {
+  const previewRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
+  const targetTilt = useRef({ x: 0, y: 0 });
+  const currentTilt = useRef({ x: 0, y: 0 });
+  const [entered, setEntered] = useState(false);
+  const [score, setScore] = useState(motionReduced() ? SCORE : 0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setEntered(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setEntered(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!entered) return;
+    if (motionReduced()) {
+      setScore(SCORE);
+      return;
+    }
+    let start = 0;
+    let raf = 0;
+    const animate = (time: number) => {
+      if (!start) start = time;
+      const progress = Math.min(1, (time - start) / 850);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setScore(Math.round(SCORE * eased));
+      if (progress < 1) raf = requestAnimationFrame(animate);
+    };
+    raf = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(raf);
+  }, [entered]);
+
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el || typeof window === "undefined") return;
+    const pointerFine = window.matchMedia("(pointer: fine)");
+    const reduced = () => motionReduced();
+    const onMove = (event: PointerEvent) => {
+      if (!pointerFine.matches || reduced()) return;
+      const rect = el.getBoundingClientRect();
+      targetTilt.current = {
+        x: ((event.clientY - rect.top) / rect.height - 0.5) * -6,
+        y: ((event.clientX - rect.left) / rect.width - 0.5) * 6,
+      };
+      if (!frameRef.current) frameRef.current = requestAnimationFrame(smoothTilt);
+    };
+    const onLeave = () => {
+      targetTilt.current = { x: 0, y: 0 };
+      if (!frameRef.current) frameRef.current = requestAnimationFrame(smoothTilt);
+    };
+    const onPointerChange = () => {
+      if (!pointerFine.matches || reduced()) onLeave();
+    };
+    const smoothTilt = () => {
+      frameRef.current = null;
+      currentTilt.current.x += (targetTilt.current.x - currentTilt.current.x) * 0.12;
+      currentTilt.current.y += (targetTilt.current.y - currentTilt.current.y) * 0.12;
+      setTilt({ ...currentTilt.current });
+      if (Math.abs(currentTilt.current.x - targetTilt.current.x) > 0.02 || Math.abs(currentTilt.current.y - targetTilt.current.y) > 0.02)
+        frameRef.current = requestAnimationFrame(smoothTilt);
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerleave", onLeave);
+    pointerFine.addEventListener?.("change", onPointerChange);
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+      pointerFine.removeEventListener?.("change", onPointerChange);
+      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
+
+  const offset = CIRCUMFERENCE - (CIRCUMFERENCE * score) / 100;
   return (
-    <div aria-hidden className={cn("relative mx-auto aspect-square w-full max-w-xl select-none", className)}>
-      {/* Soft luminous orbs */}
-      <div className="glow-orb" style={{ width: "26rem", height: "26rem", top: "-8%", right: "-6%", background: "var(--glow-1)" }} />
-      <div className="glow-orb" style={{ width: "20rem", height: "20rem", bottom: "-12%", left: "-8%", background: "var(--glow-2)", animationDelay: "-9s" }} />
-      <div className="glow-orb" style={{ width: "14rem", height: "14rem", top: "30%", left: "34%", background: "var(--glow-3)", animationDelay: "-5s" }} />
-
-      {/* Translucent organic layers */}
+    <div ref={previewRef} className={cn("relative mx-auto w-full max-w-xl px-1 py-5 [perspective:1200px] sm:px-4 sm:py-10", className)}>
+      <div aria-hidden className="absolute inset-4 rounded-[40%] bg-[radial-gradient(circle_at_60%_35%,color-mix(in_oklab,var(--lavender)_32%,transparent),transparent_62%)] opacity-80 blur-3xl" />
       <div
-        className="blob"
-        style={{ width: "56%", height: "56%", top: "4%", left: "16%", background: "linear-gradient(140deg, color-mix(in oklab, var(--sage) 45%, transparent), transparent 75%)", animationDelay: "-6s" }}
-      />
-      <div
-        className="blob"
-        style={{ width: "44%", height: "44%", bottom: "2%", right: "2%", background: "linear-gradient(160deg, color-mix(in oklab, var(--seaglass) 55%, transparent), transparent 70%)", animationDelay: "-13s" }}
-      />
-      <div
-        className="blob"
-        style={{ width: "32%", height: "32%", top: "42%", right: "20%", background: "linear-gradient(120deg, color-mix(in oklab, var(--mist) 65%, transparent), transparent 70%)", animationDelay: "-2s" }}
-      />
-
-      {/* Delicate concentric rings */}
-      <div className="glow-ring size-72" style={{ top: "4%", left: "8%" }} />
-      <div className="glow-ring size-44" style={{ bottom: "10%", right: "10%" }} />
-      <div className="glow-ring size-[34rem] opacity-60" style={{ top: "12%", left: "22%" }} />
-
-      {/* Connection mark: three linked points */}
-      <svg viewBox="0 0 120 120" className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 opacity-70 md:size-28">
-        <line x1="30" y1="78" x2="60" y2="34" stroke="var(--primary)" strokeWidth="1.5" opacity="0.55" />
-        <line x1="60" y1="34" x2="94" y2="70" stroke="var(--sage)" strokeWidth="1.5" opacity="0.7" />
-        <line x1="30" y1="78" x2="94" y2="70" stroke="var(--primary)" strokeWidth="1.5" opacity="0.25" />
-        <circle cx="60" cy="34" r="7" fill="var(--primary)" />
-        <circle cx="30" cy="78" r="5" fill="var(--sage)" />
-        <circle cx="94" cy="70" r="5" fill="var(--primary)" opacity="0.55" />
-      </svg>
-
-      {/* Floating glass cards (decorative) */}
-      <div className="parallax-soft glass animate-float-card absolute left-[2%] top-[14%] w-56 rounded-3xl p-4" style={{ animationDelay: "-1s" }}>
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-lavender/30 text-primary"><Sparkles className="size-4" /></span>
-          <div><p className="text-sm font-semibold text-foreground">Observations</p><p className="text-xs text-muted-foreground">Gathered gently over weeks</p></div>
+        className="relative overflow-hidden rounded-[26px] border border-glass-border bg-popover/85 shadow-lift backdrop-blur-xl transition-transform duration-300 ease-out dark:bg-surface/80 motion-reduce:transition-none"
+        style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
+        role="img"
+        aria-label="Cogniscreen results preview showing a score of 82 percent, three activity bars, and recent entries"
+      >
+        <div className="flex items-center gap-2 border-b border-border/70 bg-muted/40 px-4 py-3 sm:px-5">
+          <span className="size-2.5 rounded-full bg-primary/50" />
+          <span className="size-2.5 rounded-full bg-lavender/70" />
+          <span className="size-2.5 rounded-full bg-sage/70" />
+          <span className="ml-2 text-xs font-medium text-muted-foreground">Your activities</span>
         </div>
-        <div className="mt-4 flex h-10 items-end gap-1.5">
-          {[40, 65, 50, 80, 60, 90, 70].map((h, i) => <span key={i} className="flex-1 rounded-full bg-lavender/60" style={{ height: `${h}%` }} />)}
-        </div>
-      </div>
-      <div className="parallax-soft glass animate-float-card absolute right-[0%] top-[44%] w-60 rounded-3xl p-4" style={{ animationDelay: "-4s" }}>
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-lavender/30 text-primary"><NotebookPen className="size-4" /></span>
-          <div><p className="text-sm font-semibold text-foreground">Shared notes</p><p className="text-xs text-muted-foreground">With everyone who helps</p></div>
-        </div>
-        <div className="mt-3 space-y-1.5"><span className="block h-1.5 w-full rounded-full bg-lilac" /><span className="block h-1.5 w-3/4 rounded-full bg-lilac" /></div>
-      </div>
-      <div className="parallax-soft glass animate-float-card absolute bottom-[6%] left-[14%] w-52 rounded-3xl p-4" style={{ animationDelay: "-7s" }}>
-        <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-full bg-lavender/30 text-primary"><Compass className="size-4" /></span>
-          <div><p className="text-sm font-semibold text-foreground">Guidance</p><p className="text-xs text-muted-foreground">Plain-language resources</p></div>
+        <div className="grid gap-6 p-5 sm:grid-cols-[0.85fr_1.15fr] sm:p-7">
+          <div className="flex flex-col items-center justify-center rounded-3xl bg-primary-soft/55 p-5 text-center">
+            <div className="relative size-36 sm:size-40">
+              <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
+                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeOpacity=".14" strokeWidth="8" />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="8" className="text-primary transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none" strokeDasharray={CIRCUMFERENCE} strokeDashoffset={offset} />
+              </svg>
+              <div className="absolute inset-0 grid place-items-center">
+                <div><p className="font-display text-3xl font-semibold text-foreground">{score}%</p><p className="text-xs text-muted-foreground">today</p></div>
+              </div>
+            </div>
+            <p className="mt-3 text-sm font-medium">A view over time</p>
+            <p className="mt-1 text-xs text-muted-foreground">Three calm activities</p>
+          </div>
+          <div className="space-y-6">
+            <div>
+              <div className="flex items-center justify-between"><p className="font-display text-lg font-semibold">Activity overview</p><Activity className="size-4 text-primary" aria-hidden /></div>
+              <div className="mt-5 space-y-4">
+                <DomainBar icon={Brain} label="Thinking" value={78} />
+                <DomainBar icon={Sparkles} label="Memory" value={86} />
+                <DomainBar icon={Mic} label="Speaking" value={81} />
+              </div>
+            </div>
+            <div className="border-t border-border/70 pt-4">
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><CalendarDays className="size-3.5" aria-hidden />Recent entries</div>
+              <div className="mt-3 space-y-3">
+                <TimelineEntry date="Today" text="Morning activity completed" />
+                <TimelineEntry date="Yesterday" text="Care journal updated" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+function DomainBar({ icon: Icon, label, value }: { icon: typeof Brain; label: string; value: number }) {
+  return <div><div className="mb-1.5 flex items-center justify-between text-xs"><span className="flex items-center gap-2 text-muted-foreground"><Icon className="size-3.5 text-primary" aria-hidden />{label}</span><span className="font-medium text-foreground">{value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-gradient-to-r from-primary to-lavender transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${value}%` }} /></div></div>;
+}
+
+function TimelineEntry({ date, text }: { date: string; text: string }) {
+  return <div className="flex items-center gap-3 text-xs"><span className="size-2 rounded-full bg-primary/70" aria-hidden /><span className="text-muted-foreground">{date}</span><span className="truncate text-foreground/80">{text}</span></div>;
 }

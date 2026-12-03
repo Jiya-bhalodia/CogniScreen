@@ -97,6 +97,11 @@ function MemoryPage() {
               onDone={() => setDone(true)}
             />
           )}
+          {!done && (
+            <Button type="button" variant="ghost" onClick={() => setDone(true)}>
+              Skip this exercise
+            </Button>
+          )}
         </div>
       </QuestionCard>
     </div>

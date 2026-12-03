@@ -283,6 +283,7 @@ function SpeechPage() {
     if (current.speechResult || current.scores.speech !== null) {
       setSession({
         speechResult: null,
+        speechSkipped: false,
         scores: { ...current.scores, speech: null },
       });
     }
@@ -299,6 +300,7 @@ function SpeechPage() {
     if (unmountedRef.current) return;
     setSession({
       speechResult: result,
+      speechSkipped: false,
       scores: { ...sessionStore.get().scores, speech: result.score },
     });
     setTypedAnswer(result.transcript);
@@ -398,7 +400,11 @@ function SpeechPage() {
   };
 
   const skip = () => {
-    setSession({ speechResult: null, scores: { ...sessionStore.get().scores, speech: null } });
+    setSession({
+      speechResult: null,
+      speechSkipped: true,
+      scores: { ...sessionStore.get().scores, speech: null },
+    });
     navigate({ to: "/activities/delayed-recall" });
   };
 

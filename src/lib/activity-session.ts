@@ -25,6 +25,7 @@ export type ActivitySession = {
   memoryStudyStartedAt: number | null;
   speechPrompt: string | null;
   speechResult: SpeechResult;
+  speechSkipped: boolean;
   delayedSelection: string[];
   scores: SessionScores;
   reasoningAnswers: string[];
@@ -43,6 +44,7 @@ export const emptySession: ActivitySession = {
   cognitiveWords: [],
   recallSelection: [],
   speechResult: null,
+  speechSkipped: false,
   delayedSelection: [],
   scores: { cognitive: null, memory: null, speech: null },
   reasoningAnswers: [],

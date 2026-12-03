@@ -15,12 +15,14 @@ vi.mock("@/lib/services/authService", () => ({
   authService: { currentUserId: async () => "memory-flow-test-user" },
 }));
 import { Route as StudyRoute } from "@/routes/_authenticated.activities.memory.index";
+import { Route as ActivitiesRoute } from "@/routes/_authenticated.activities.index";
 import { Route as RecallRoute } from "@/routes/_authenticated.activities.memory.recall";
 import { Route as SpeechRoute } from "@/routes/_authenticated.activities.speech";
 import { Route as DelayedRoute } from "@/routes/_authenticated.activities.delayed-recall";
 import { Route as ResultsRoute } from "@/routes/_authenticated.activities.results";
 
 const Study = StudyRoute.options.component as ComponentType;
+const Activities = ActivitiesRoute.options.component as ComponentType;
 const Recall = RecallRoute.options.component as ComponentType;
 const Speech = SpeechRoute.options.component as ComponentType;
 const Delayed = DelayedRoute.options.component as ComponentType;
@@ -108,14 +110,93 @@ describe("connected visual memory flow", () => {
 
     render(<Results />);
     await waitFor(() => expect(sessionStore.get().savedResultId).not.toBeNull());
+    expect(screen.getAllByText("Speaking").length).toBeGreaterThan(0);
+    expect(screen.getByText("I spoke about my day in detail")).toBeInTheDocument();
     let saved = await resultsService.list();
     expect(saved).toHaveLength(1);
     expect(saved[0]?.memory_score).toBe(80);
+    expect(saved[0]?.speech_score).toBe(sessionStore.get().scores.speech);
+    expect(saved[0]?.transcript).toBe("I spoke about my day in detail");
     expect(saved[0]?.details["recallScore"]).toBe(100);
     expect(saved[0]?.details["delayedScore"]).toBe(60);
     cleanup();
     render(<Results />);
     saved = await resultsService.list();
     expect(saved).toHaveLength(1);
+  });
+
+  it("resumes at Speaking when thinking and visual memory are complete", () => {
+    sessionStore.set({
+      scores: { cognitive: 80, memory: null, speech: null },
+      memoryTargets: ["apple", "book", "cup", "key", "umbrella"],
+      recallSubmitted: true,
+      speechResult: null,
+      speechSkipped: false,
+    });
+
+    render(<Activities />);
+    fireEvent.click(screen.getByRole("button", { name: "Begin" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/activities/speech" });
+  });
+
+  it("shows a completed Speaking result even when a stale skip flag is present", async () => {
+    sessionStore.set({
+      scores: { cognitive: 80, memory: 80, speech: 72 },
+      speechResult: {
+        transcript: "A completed response",
+        score: 72,
+        feedback: "A good response.",
+        word_count: 3,
+        unique_words: 3,
+        markers: null,
+      },
+      speechSkipped: true,
+      startedAt: new Date().toISOString(),
+      delayedSubmitted: true,
+    });
+
+    render(<Results />);
+    await waitFor(() => expect(sessionStore.get().savedResultId).not.toBeNull());
+    expect(screen.getAllByText("Speaking").length).toBeGreaterThan(0);
+    expect(screen.getByText("A completed response")).toBeInTheDocument();
+    expect(screen.queryByText("Speaking activity skipped")).not.toBeInTheDocument();
+  });
+
+  it("shows Speaking activity skipped only when there is no Speaking result", () => {
+    sessionStore.set({
+      scores: { cognitive: 80, memory: 80, speech: null },
+      speechResult: null,
+      speechSkipped: true,
+      startedAt: new Date().toISOString(),
+      delayedSubmitted: true,
+    });
+
+    render(<Results />);
+    expect(screen.getByText("Speaking activity skipped")).toBeInTheDocument();
+    expect(screen.queryByText("View speech transcript")).not.toBeInTheDocument();
+  });
+
+  it("resets a completed session when Begin is pressed", () => {
+    sessionStore.set({
+      scores: { cognitive: 80, memory: 80, speech: 72 },
+      memoryTargets: ["apple", "book", "cup", "key", "umbrella"],
+      recallSubmitted: true,
+      speechResult: {
+        transcript: "A completed response",
+        score: 72,
+        feedback: "A good response.",
+        word_count: 3,
+        unique_words: 3,
+        markers: null,
+      },
+      delayedSubmitted: true,
+      startedAt: new Date().toISOString(),
+    });
+
+    render(<Activities />);
+    fireEvent.click(screen.getByRole("button", { name: "Begin" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/activities/cognitive" });
+    expect(sessionStore.get().scores).toEqual({ cognitive: null, memory: null, speech: null });
+    expect(sessionStore.get().speechResult).toBeNull();
   });
 });

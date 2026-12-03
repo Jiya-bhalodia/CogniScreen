@@ -36,10 +36,8 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ResourcesIndexRouteImport } from './routes/resources.index'
 import { Route as ResourcesSlugRouteImport } from './routes/resources.$slug'
 import { Route as AuthenticatedActivitiesIndexRouteImport } from './routes/_authenticated.activities.index'
-import { Route as AuthenticatedActivitiesActivityIdRouteImport } from './routes/_authenticated.activities.$activityId'
 import { Route as AuthenticatedActivitiesCognitiveRouteImport } from './routes/_authenticated.activities.cognitive'
 import { Route as AuthenticatedActivitiesDelayedRecallRouteImport } from './routes/_authenticated.activities.delayed-recall'
-import { Route as AuthenticatedActivitiesLibraryRouteImport } from './routes/_authenticated.activities.library'
 import { Route as AuthenticatedActivitiesResultsRouteImport } from './routes/_authenticated.activities.results'
 import { Route as AuthenticatedActivitiesSpeechRouteImport } from './routes/_authenticated.activities.speech'
 import { Route as AuthenticatedHistoryIndexRouteImport } from './routes/_authenticated.history.index'
@@ -185,12 +183,6 @@ const AuthenticatedActivitiesIndexRoute =
     path: '/activities/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedActivitiesActivityIdRoute =
-  AuthenticatedActivitiesActivityIdRouteImport.update({
-    id: '/activities/$activityId',
-    path: '/activities/$activityId',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 const AuthenticatedActivitiesCognitiveRoute =
   AuthenticatedActivitiesCognitiveRouteImport.update({
     id: '/activities/cognitive',
@@ -201,12 +193,6 @@ const AuthenticatedActivitiesDelayedRecallRoute =
   AuthenticatedActivitiesDelayedRecallRouteImport.update({
     id: '/activities/delayed-recall',
     path: '/activities/delayed-recall',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedActivitiesLibraryRoute =
-  AuthenticatedActivitiesLibraryRouteImport.update({
-    id: '/activities/library',
-    path: '/activities/library',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedActivitiesResultsRoute =
@@ -283,10 +269,8 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/resources/': typeof ResourcesIndexRoute
-  '/activities/$activityId': typeof AuthenticatedActivitiesActivityIdRoute
   '/activities/cognitive': typeof AuthenticatedActivitiesCognitiveRoute
   '/activities/delayed-recall': typeof AuthenticatedActivitiesDelayedRecallRoute
-  '/activities/library': typeof AuthenticatedActivitiesLibraryRoute
   '/activities/results': typeof AuthenticatedActivitiesResultsRoute
   '/activities/speech': typeof AuthenticatedActivitiesSpeechRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
@@ -323,10 +307,8 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/resources': typeof ResourcesIndexRoute
-  '/activities/$activityId': typeof AuthenticatedActivitiesActivityIdRoute
   '/activities/cognitive': typeof AuthenticatedActivitiesCognitiveRoute
   '/activities/delayed-recall': typeof AuthenticatedActivitiesDelayedRecallRoute
-  '/activities/library': typeof AuthenticatedActivitiesLibraryRoute
   '/activities/results': typeof AuthenticatedActivitiesResultsRoute
   '/activities/speech': typeof AuthenticatedActivitiesSpeechRoute
   '/history/$id': typeof AuthenticatedHistoryIdRoute
@@ -365,10 +347,8 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/resources/': typeof ResourcesIndexRoute
-  '/_authenticated/activities/$activityId': typeof AuthenticatedActivitiesActivityIdRoute
   '/_authenticated/activities/cognitive': typeof AuthenticatedActivitiesCognitiveRoute
   '/_authenticated/activities/delayed-recall': typeof AuthenticatedActivitiesDelayedRecallRoute
-  '/_authenticated/activities/library': typeof AuthenticatedActivitiesLibraryRoute
   '/_authenticated/activities/results': typeof AuthenticatedActivitiesResultsRoute
   '/_authenticated/activities/speech': typeof AuthenticatedActivitiesSpeechRoute
   '/_authenticated/history/$id': typeof AuthenticatedHistoryIdRoute
@@ -407,10 +387,8 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/resources/$slug'
     | '/resources/'
-    | '/activities/$activityId'
     | '/activities/cognitive'
     | '/activities/delayed-recall'
-    | '/activities/library'
     | '/activities/results'
     | '/activities/speech'
     | '/history/$id'
@@ -447,10 +425,8 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/resources/$slug'
     | '/resources'
-    | '/activities/$activityId'
     | '/activities/cognitive'
     | '/activities/delayed-recall'
-    | '/activities/library'
     | '/activities/results'
     | '/activities/speech'
     | '/history/$id'
@@ -488,10 +464,8 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/resources/$slug'
     | '/resources/'
-    | '/_authenticated/activities/$activityId'
     | '/_authenticated/activities/cognitive'
     | '/_authenticated/activities/delayed-recall'
-    | '/_authenticated/activities/library'
     | '/_authenticated/activities/results'
     | '/_authenticated/activities/speech'
     | '/_authenticated/history/$id'
@@ -712,13 +686,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedActivitiesIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/activities/$activityId': {
-      id: '/_authenticated/activities/$activityId'
-      path: '/activities/$activityId'
-      fullPath: '/activities/$activityId'
-      preLoaderRoute: typeof AuthenticatedActivitiesActivityIdRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/activities/cognitive': {
       id: '/_authenticated/activities/cognitive'
       path: '/activities/cognitive'
@@ -731,13 +698,6 @@ declare module '@tanstack/react-router' {
       path: '/activities/delayed-recall'
       fullPath: '/activities/delayed-recall'
       preLoaderRoute: typeof AuthenticatedActivitiesDelayedRecallRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/activities/library': {
-      id: '/_authenticated/activities/library'
-      path: '/activities/library'
-      fullPath: '/activities/library'
-      preLoaderRoute: typeof AuthenticatedActivitiesLibraryRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/activities/results': {
@@ -811,10 +771,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSafetyRoute: typeof AuthenticatedSafetyRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedWeeklyRoute: typeof AuthenticatedWeeklyRoute
-  AuthenticatedActivitiesActivityIdRoute: typeof AuthenticatedActivitiesActivityIdRoute
   AuthenticatedActivitiesCognitiveRoute: typeof AuthenticatedActivitiesCognitiveRoute
   AuthenticatedActivitiesDelayedRecallRoute: typeof AuthenticatedActivitiesDelayedRecallRoute
-  AuthenticatedActivitiesLibraryRoute: typeof AuthenticatedActivitiesLibraryRoute
   AuthenticatedActivitiesResultsRoute: typeof AuthenticatedActivitiesResultsRoute
   AuthenticatedActivitiesSpeechRoute: typeof AuthenticatedActivitiesSpeechRoute
   AuthenticatedHistoryIdRoute: typeof AuthenticatedHistoryIdRoute
@@ -838,12 +796,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSafetyRoute: AuthenticatedSafetyRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedWeeklyRoute: AuthenticatedWeeklyRoute,
-  AuthenticatedActivitiesActivityIdRoute:
-    AuthenticatedActivitiesActivityIdRoute,
   AuthenticatedActivitiesCognitiveRoute: AuthenticatedActivitiesCognitiveRoute,
   AuthenticatedActivitiesDelayedRecallRoute:
     AuthenticatedActivitiesDelayedRecallRoute,
-  AuthenticatedActivitiesLibraryRoute: AuthenticatedActivitiesLibraryRoute,
   AuthenticatedActivitiesResultsRoute: AuthenticatedActivitiesResultsRoute,
   AuthenticatedActivitiesSpeechRoute: AuthenticatedActivitiesSpeechRoute,
   AuthenticatedHistoryIdRoute: AuthenticatedHistoryIdRoute,

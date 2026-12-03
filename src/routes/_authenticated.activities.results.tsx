@@ -47,7 +47,7 @@ function ResultsPage() {
           details: {
             cognitiveAnswers: current.cognitiveAnswers,
             cognitiveDetails: current.cognitiveDetails,
-            speechSkipped: current.speechResult === null,
+            speechSkipped: !current.speechResult && current.speechSkipped === true,
             memoryTargets: current.memoryTargets,
             recallSelection: current.recallSelection,
             delayedSelection: current.delayedSelection,
@@ -68,15 +68,21 @@ function ResultsPage() {
   }, []);
 
   const previous = history && history.length >= 3 ? history[1] : null;
+  const speechCompleted = Boolean(session.speechResult);
+  const speechSkipped = !speechCompleted && session.speechSkipped;
   const rings = useMemo(
     () => [
       { label: "Thinking activities", value: session.scores.cognitive },
       { label: "Visual memory", value: session.scores.memory },
-      ...(session.speechResult === null
-        ? []
-        : [{ label: "Speaking", value: session.scores.speech }]),
+      ...(speechCompleted ? [{ label: "Speaking", value: session.scores.speech }] : []),
     ],
-    [session.scores.cognitive, session.scores.memory, session.scores.speech, session.speechResult],
+    [
+      session.scores.cognitive,
+      session.scores.memory,
+      session.scores.speech,
+      session.speechResult,
+      speechSkipped,
+    ],
   );
   const memoryStart = Math.round((session.recallScore ?? 0) / 20);
   const memoryLater = Math.round((session.delayedScore ?? 0) / 20);
@@ -91,15 +97,15 @@ function ResultsPage() {
       value: session.scores.memory,
       detail: `You remembered ${memoryStart} of 5 pictures at the start and ${memoryLater} of 5 later.`,
     },
-    ...(session.speechResult === null
-      ? []
-      : [
+    ...(speechCompleted
+      ? [
           {
             label: "Speaking",
             value: session.scores.speech,
             detail: "You shared a spoken response about a familiar topic.",
           },
-        ]),
+        ]
+      : []),
   ];
 
   return (
@@ -129,7 +135,7 @@ function ResultsPage() {
             <ScoreRing key={item.label} {...item} />
           ))}
         </div>
-        {session.speechResult === null && (
+        {speechSkipped && (
           <p className="mt-5 rounded-2xl border border-border bg-secondary px-4 py-3 text-muted-foreground">
             Speaking activity skipped
           </p>
@@ -162,9 +168,9 @@ function ResultsPage() {
             {[
               ["Thinking activities", session.scores.cognitive, previous.cognitive_score],
               ["Visual memory", session.scores.memory, previous.memory_score],
-              ...(session.speechResult === null
-                ? []
-                : [["Speaking", session.scores.speech, previous.speech_score]]),
+              ...(speechCompleted
+                ? [["Speaking", session.scores.speech, previous.speech_score]]
+                : []),
             ].map(([label, current, earlier]) => {
               const difference = Number(current ?? 0) - Number(earlier ?? 0);
               const wording =

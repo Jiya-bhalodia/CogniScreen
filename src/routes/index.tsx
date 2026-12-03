@@ -1,16 +1,18 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Compass, HeartHandshake, NotebookPen, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Brain, CircleGauge, Compass, HeartHandshake, Image, Mic, NotebookPen, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlowBackdrop } from "@/components/brand/glow-backdrop";
 import { HeroVisual } from "@/components/brand/hero-visual";
 import { Reveal } from "@/components/common/reveal";
-import { SurfaceCard, DemoBadge } from "@/components/common/states";
+import { SurfaceCard } from "@/components/common/states";
 import { FeatureBlock, ProductVisual, SectionIntro, StepFlow, CtaBand } from "@/components/marketing/blocks";
 import { journalQuery } from "@/services/care";
 import type { JournalEntry } from "@/services/demo-data";
+import { useAuthUser } from "@/hooks/use-auth-user";
+import { objects, type MemoryObject } from "@/data/objects";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -69,38 +71,67 @@ const tagTone: Record<JournalEntry["tone"], string> = {
 function Index() {
   const { data: entries } = useSuspenseQuery(journalQuery);
   const hash = useLocation().hash;
+  const user = useAuthUser();
+  const signedIn = user !== "loading" && user !== null;
+  const firstName = signedIn ? user.name.trim().split(/\s+/)[0] || "there" : "";
 
   useEffect(() => {
     if (!hash) return;
     const el = document.getElementById(hash);
     if (!el) return;
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !document.documentElement.classList.contains("reduce-motion");
     el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
   }, [hash]);
 
   return (
     <>
       {/* ---------- Hero ---------- */}
-      <section className="relative -mt-24 flex min-h-[94vh] items-center overflow-hidden pt-24 grain">
+      <section className="landing-hero-mesh relative -mt-24 flex min-h-[94vh] items-center overflow-hidden pt-24 grain">
         <GlowBackdrop />
         <div className="container-page relative grid w-full gap-20 py-24 md:py-32 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div className="animate-rise">
             <p className="eyebrow">Cognitive health, with care</p>
             <h1 className="mt-8 text-[2.7rem] leading-[1.05] sm:text-6xl lg:text-[4.3rem]">
-              Care for the person.
-              <br />
-              <span className="text-gradient">Support for the journey.</span>
+              {user === "loading" ? (
+                <>
+                  <span className="inline-block h-[1.05em] w-[8ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
+                  <br />
+                  <span className="inline-block h-[1.05em] w-[13ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
+                  <span className="sr-only">Loading</span>
+                </>
+              ) : (
+                <>
+                  {signedIn ? `Welcome back, ${firstName}.` : "Care for the person."}
+                  <br />
+                  <span className="text-gradient">{signedIn ? "Continue with care." : "Support for the journey."}</span>
+                </>
+              )}
             </h1>
             <p className="mt-9 max-w-xl text-lg text-muted-foreground md:text-xl">
               Understand changes over time, coordinate care with family, and find thoughtful guidance for the moments that matter.
             </p>
-            <div className="mt-12 flex flex-wrap gap-4">
-              <Button size="lg" variant="glow" asChild>
-                <Link to="/sign-in">Get started</Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to="/" hash="how-it-works">Explore how it works</Link>
-              </Button>
+            <div className="mt-12 min-h-12 flex flex-wrap gap-4">
+              {user === "loading" ? (
+                <span className="h-12 w-48 animate-pulse rounded-full bg-muted" aria-hidden />
+              ) : signedIn ? (
+                <>
+                  <Button size="lg" variant="glow" asChild>
+                    <Link to="/activities">Resume your activities</Link>
+                  </Button>
+                  <Button size="lg" variant="outline" asChild>
+                    <Link to="/journal">Open my care journal</Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button size="lg" variant="glow" asChild>
+                    <Link to="/sign-in">Get started</Link>
+                  </Button>
+                  <Button size="lg" variant="outline" asChild>
+                    <Link to="/" hash="how-it-works">Explore how it works</Link>
+                  </Button>
+                </>
+              )}
             </div>
             <p className="mt-12 flex max-w-lg items-start gap-2.5 text-sm text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
@@ -114,7 +145,7 @@ function Index() {
       </section>
 
       {/* ---------- Section A — A connected care journey ---------- */}
-      <section className="container-page py-32 md:py-44" id="journey">
+      <section className="container-page scroll-mt-32 py-32 md:py-44" id="journey">
         <Reveal className="max-w-2xl">
           <p className="eyebrow">A connected care journey</p>
           <h2 className="mt-4 text-4xl md:text-5xl">Care is more than a single moment.</h2>
@@ -139,7 +170,7 @@ function Index() {
       </section>
 
       {/* ---------- Section B — Three product pillars as alternating feature blocks ---------- */}
-      <section className="container-page pt-8 pb-12 md:pb-16" id="pillars">
+      <section className="container-page scroll-mt-32 pt-8 pb-12 md:pb-16" id="pillars">
         <SectionIntro eyebrow="The product" title="Three gentle ideas, working together." center />
       </section>
       {productPillars.map(({ icon: Icon, name, chip, body }, i) => (
@@ -159,7 +190,31 @@ function Index() {
         </FeatureBlock>
       ))}
 
-      {/* ---------- Section C — Human-centred feature preview ---------- */}
+      {/* ---------- Section C — Real product activities ---------- */}
+      <section className="container-page scroll-mt-32 py-24 md:py-32" id="activities-preview">
+        <SectionIntro eyebrow="The activities" title="What you can do" center>
+          <p>Short, repeatable activities that help you notice how things are going over time.</p>
+        </SectionIntro>
+        <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal delay={0}><ActivityCard icon={Brain} title="Thinking activities" time="about 6 min" description="A calm set of questions for attention, language and reasoning." visual="thinking" /></Reveal>
+          <Reveal delay={90}><ActivityCard icon={Image} title="Visual memory" time="about 3 min" description="Remember a few everyday objects, then find them again later." visual="memory" /></Reveal>
+          <Reveal delay={180}><ActivityCard icon={Mic} title="Speaking" time="about 3 min" description="Speak naturally about a familiar topic or type your answer." visual="speaking" /></Reveal>
+          <Reveal delay={270}><ActivityCard icon={CircleGauge} title="Your results" time="" description="See your activity scores and follow changes over time." visual="results" /></Reveal>
+        </div>
+        <p className="mt-8 text-center text-sm text-muted-foreground">These activities track how you do over time. They don't diagnose anything</p>
+      </section>
+
+      {/* ---------- Section D — A small moment of visual memory ---------- */}
+      <section className="container-page scroll-mt-32 py-24 md:py-32" id="try-a-moment">
+        <Reveal>
+          <SectionIntro eyebrow="Try a moment of it" title="A small memory match" center>
+            <p>Turn over a few everyday objects and find their pairs, just for a moment.</p>
+          </SectionIntro>
+          <MemoryMatchGame />
+        </Reveal>
+      </section>
+
+      {/* ---------- Section E — Human-centred feature preview ---------- */}
       <FeatureBlock
         id="preview"
         eyebrow="A look inside"
@@ -172,7 +227,7 @@ function Index() {
                 <p className="text-sm text-muted-foreground">Care journal</p>
                 <p className="font-display text-xl font-semibold">Tuesday 14 October</p>
               </div>
-              <DemoBadge />
+              <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Illustration</span>
             </div>
             <ol className="mt-8 space-y-0">
               {entries.map((e, i) => (
@@ -192,9 +247,7 @@ function Index() {
                 </li>
               ))}
             </ol>
-            <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
-              Sample entry — demo content only, not real people or measurements.
-            </p>
+            <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">Illustration</p>
           </SurfaceCard>
         }
       >
@@ -212,7 +265,7 @@ function Index() {
         </Button>
       </FeatureBlock>
 
-      {/* ---------- Section D — A calm, supportive message ---------- */}
+      {/* ---------- Section F — A calm, supportive message ---------- */}
       <section className="container-page py-24 md:py-32">
         <Reveal>
           <div className="relative overflow-hidden rounded-4xl bg-ink-gradient px-8 py-20 text-ink-foreground md:px-16 dark:text-foreground">
@@ -231,8 +284,8 @@ function Index() {
         </Reveal>
       </section>
 
-      {/* ---------- Section E — How it works ---------- */}
-      <section className="container-page py-24 md:py-36" id="how-it-works">
+      {/* ---------- Section G — How it works ---------- */}
+      <section className="container-page scroll-mt-32 py-24 md:py-36" id="how-it-works">
         <SectionIntro eyebrow="How it works" title="Three small steps, no rush." center>
           <p>Cogniscreen supports conversations with healthcare professionals. It doesn't diagnose, and it never replaces their care.</p>
         </SectionIntro>
@@ -244,7 +297,7 @@ function Index() {
         </Reveal>
       </section>
 
-      {/* ---------- Section F — Final CTA ---------- */}
+      {/* ---------- Section H — Final CTA ---------- */}
       <CtaBand
         eyebrow="Begin gently"
         title="A little more clarity, one day at a time."
@@ -254,6 +307,151 @@ function Index() {
       </CtaBand>
     </>
   );
+}
+
+const memoryGameObjects = ["dog", "apple", "key", "tree", "guitar", "bicycle"];
+
+type MemoryGameCard = {
+  key: string;
+  object: MemoryObject;
+};
+
+function shuffle<T>(items: T[]) {
+  return [...items].sort(() => Math.random() - 0.5);
+}
+
+function makeMemoryDeck(): MemoryGameCard[] {
+  const chosen = memoryGameObjects
+    .map((id) => objects.find((object) => object.id === id))
+    .filter((object): object is MemoryObject => Boolean(object));
+  return shuffle(chosen.flatMap((object) => [
+    { key: `${object.id}-a`, object },
+    { key: `${object.id}-b`, object },
+  ]));
+}
+
+function MemoryMatchGame() {
+  const [cards, setCards] = useState<MemoryGameCard[]>(makeMemoryDeck);
+  const [flipped, setFlipped] = useState<number[]>([]);
+  const [matched, setMatched] = useState<Set<string>>(new Set());
+  const [moves, setMoves] = useState(0);
+  const [resolving, setResolving] = useState(false);
+  const [announcement, setAnnouncement] = useState("Choose a card to begin.");
+  const complete = matched.size === memoryGameObjects.length;
+
+  const playAgain = () => {
+    setCards(makeMemoryDeck());
+    setFlipped([]);
+    setMatched(new Set());
+    setMoves(0);
+    setResolving(false);
+    setAnnouncement("New game ready. Choose a card to begin.");
+  };
+
+  useEffect(() => {
+    if (flipped.length !== 2) return;
+    const first = cards[flipped[0] ?? -1];
+    const second = cards[flipped[1] ?? -1];
+    if (!first || !second) return;
+    const isMatch = first.object.id === second.object.id;
+    const delay = document.documentElement.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
+    const timer = window.setTimeout(() => {
+      if (isMatch) {
+        setMatched((current) => new Set([...current, first.object.id]));
+        setAnnouncement(`Matched ${first.object.label}.`);
+      } else {
+        setAnnouncement("Not a pair. Try another combination.");
+      }
+      setFlipped([]);
+      setResolving(false);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [cards, flipped]);
+
+  const flip = (index: number) => {
+    if (resolving || flipped.includes(index) || matched.has(cards[index]?.object.id ?? "")) return;
+    const next = [...flipped, index];
+    setFlipped(next);
+    if (next.length === 2) {
+      setMoves((value) => value + 1);
+      setResolving(true);
+    }
+  };
+
+  return (
+    <div className="mx-auto mt-12 max-w-3xl rounded-[32px] border border-glass-border bg-surface/70 p-5 shadow-lift backdrop-blur-xl sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-4 text-sm text-muted-foreground">
+          <span>Moves: <strong className="text-foreground">{moves}</strong></span>
+          <span>Pairs found: <strong className="text-foreground">{matched.size} of 6</strong></span>
+        </div>
+        <button type="button" onClick={playAgain} className="rounded-full border border-border px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20 motion-reduce:transition-none">
+          Play again
+        </button>
+      </div>
+      <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-6 sm:gap-4" role="group" aria-label="Memory match cards">
+        {cards.map((card, index) => {
+          const visible = flipped.includes(index) || matched.has(card.object.id);
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => flip(index)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  flip(index);
+                }
+              }}
+              aria-label={visible ? `${card.object.label}, revealed` : `Memory card ${index + 1}, hidden`}
+              className={`group/card aspect-square rounded-2xl border p-2 text-center transition-[transform,background-color,border-color] duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20 motion-reduce:transition-none ${visible ? "border-primary/40 bg-primary-soft" : "border-border bg-muted/65 hover:border-primary/30 hover:bg-primary-soft/50"}`}
+            >
+              {visible ? <span className="flex h-full flex-col items-center justify-center gap-1"><span className="text-3xl sm:text-4xl" aria-hidden>{card.object.emoji}</span><span className="text-[0.68rem] font-medium text-foreground">{card.object.label}</span></span> : <span className="grid h-full place-items-center rounded-xl border border-dashed border-primary/25 text-xl text-primary/60" aria-hidden>+</span>}
+            </button>
+          );
+        })}
+      </div>
+      <p className="sr-only" aria-live="polite">{announcement}</p>
+      {complete && (
+        <div className="mt-8 rounded-2xl border border-primary/20 bg-primary-soft/60 p-5 text-center">
+          <p className="font-display text-lg font-semibold">Nicely done. This is a small taste of the Visual memory activity.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <Button size="lg" asChild><Link to="/activities">Begin the activities</Link></Button>
+            <Button size="lg" variant="outline" onClick={playAgain}>Play again</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type ActivityVisual = "thinking" | "memory" | "speaking" | "results";
+
+function ActivityCard({ icon: Icon, title, time, description, visual }: { icon: typeof Brain; title: string; time: string; description: string; visual: ActivityVisual }) {
+  return (
+    <Link to="/activities" onPointerMove={(event) => { if (event.pointerType === "mouse" || event.pointerType === "pen") { const rect = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - rect.left}px`); event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - rect.top}px`); } }} className="cursor-glow group relative flex min-h-[23rem] flex-col overflow-hidden rounded-[28px] border border-glass-border bg-surface/70 p-6 shadow-soft backdrop-blur-xl transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lift focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20 motion-reduce:transition-none">
+      <div className="relative z-10 flex items-start justify-between gap-4">
+        <span className="grid size-12 place-items-center rounded-2xl bg-lavender/30 text-primary ring-1 ring-lavender/40"><Icon className="size-5" aria-hidden /></span>
+        <span className="rounded-full border border-border bg-muted/70 px-3 py-1 text-xs font-medium text-muted-foreground">{time || "Ready when you are"}</span>
+      </div>
+      <div className="relative z-10 mt-7">
+        <h3 className="font-display text-xl font-semibold">{title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+      </div>
+      <div className="relative mt-auto flex min-h-24 items-end pt-8" aria-hidden><ActivityMiniVisual visual={visual} /></div>
+      <span className="relative z-10 mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary">Open activities <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden /></span>
+    </Link>
+  );
+}
+
+function ActivityMiniVisual({ visual }: { visual: ActivityVisual }) {
+  if (visual === "thinking")
+    return <div className="flex w-full flex-wrap gap-2">{["Recall", "Focus", "Reason"].map((word, i) => <span key={word} className={`rounded-xl px-3 py-2 text-xs font-medium ${i === 1 ? "bg-primary text-primary-foreground" : "bg-primary-soft text-primary"}`}>{word}</span>)}</div>;
+  if (visual === "memory")
+    return <div className="grid w-28 grid-cols-4 gap-2">{Array.from({ length: 8 }).map((_, i) => <span key={i} className={`aspect-square rounded-md border ${i === 2 || i === 5 ? "border-primary/40 bg-lavender/70" : "border-border bg-muted/70"}`} />)}</div>;
+  if (visual === "speaking")
+    return <svg viewBox="0 0 220 52" className="h-14 w-full text-primary" role="img" aria-label="A calm speech waveform"><path d="M2 27 C12 27 12 18 22 18 S32 37 42 37 S52 11 62 11 S72 43 82 43 S92 22 102 22 S112 31 122 31 S132 8 142 8 S152 39 162 39 S172 19 182 19 S192 29 202 29 S212 24 218 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="4" /></svg>;
+  return <svg viewBox="0 0 72 72" className="size-[4.5rem] -rotate-90 text-primary" role="img" aria-label="An example activity score ring"><circle cx="36" cy="36" r="28" fill="none" stroke="currentColor" strokeOpacity=".16" strokeWidth="7" /><circle cx="36" cy="36" r="28" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" strokeDasharray="176" strokeDashoffset="42" /></svg>;
 }
 
 /** Decorative product-style visual for each pillar (illustrative, not real data). */

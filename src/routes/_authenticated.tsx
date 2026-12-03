@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  ArrowLeftRight, Bell, CalendarCheck, BookHeart, BookOpen, HeartHandshake, LifeBuoy, ChevronDown, ClipboardList, House, LineChart, LogOut, Menu, NotebookPen, Settings as SettingsIcon, Shapes, Users,
+  ArrowLeftRight, Bell, CalendarCheck, BookHeart, HeartHandshake, LifeBuoy, ChevronDown, ClipboardList, House, LineChart, LogOut, Menu, NotebookPen, Settings as SettingsIcon, Shapes, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,6 @@ const nav = [
   { to: "/appointments", label: "Appointments", icon: CalendarCheck },
   { to: "/support", label: "Caregiver support", icon: HeartHandshake },
   { to: "/life-story", label: "Life story", icon: BookHeart },
-  { to: "/resources", label: "Resources", icon: BookOpen },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 

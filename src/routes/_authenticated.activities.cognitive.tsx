@@ -505,6 +505,7 @@ function ScreenContent({
         onChange={(value) => setAnswer(key, value)}
         finished={answers[doneKey] === "true"}
         onFinish={() => setAnswer(doneKey, "true")}
+        onSkip={() => setAnswer(doneKey, "true")}
       />
     );
   }
@@ -575,20 +576,27 @@ function FluencyActivity({
   onChange,
   finished,
   onFinish,
+  onSkip,
 }: {
   value: string;
   onChange: (value: string) => void;
   finished: boolean;
   onFinish: () => void;
+  onSkip: () => void;
 }) {
   const [started, setStarted] = useState(false);
   const words = value.split(/[\s,;]+/).filter(Boolean);
   return (
     <div className="space-y-6">
       {!started ? (
-        <Button type="button" size="lg" onClick={() => setStarted(true)}>
-          Start
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" size="lg" onClick={() => setStarted(true)}>
+            Start
+          </Button>
+          <Button type="button" variant="ghost" onClick={onSkip}>
+            Skip this exercise
+          </Button>
+        </div>
       ) : (
         <>
           <div className="flex justify-center">
@@ -600,6 +608,11 @@ function FluencyActivity({
             disabled={finished}
             label="Your words"
           />
+          {!finished && (
+            <Button type="button" variant="ghost" onClick={onSkip}>
+              Skip this exercise
+            </Button>
+          )}
         </>
       )}
     </div>
