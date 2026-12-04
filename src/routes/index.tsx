@@ -86,60 +86,67 @@ function Index() {
   return (
     <>
       {/* ---------- Hero ---------- */}
-      <section className="landing-hero-mesh relative -mt-24 flex min-h-[94vh] items-center overflow-hidden pt-24 grain">
+      <section className="landing-hero-mesh relative -mt-24 overflow-hidden pt-24 grain">
         <GlowBackdrop />
-        <div className="container-page relative grid w-full gap-20 py-24 md:py-32 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-          <div className="animate-rise">
-            <p className="eyebrow">Cognitive health, with care</p>
-            <h1 className="mt-8 text-[2.7rem] leading-[1.05] sm:text-6xl lg:text-[4.3rem]">
+        <div className="container-page relative flex w-full flex-col items-center py-20 text-center sm:py-28 lg:py-32">
+          <div className="flex w-full -translate-y-12 flex-col items-center sm:-translate-y-20 lg:-translate-y-28">
+            <p className="mono-label rounded-full bg-foreground px-4 py-2 text-background shadow-soft">Cognitive health, with care</p>
+            <h1 className="editorial-sans mt-9 max-w-5xl text-[clamp(2.75rem,8vw,6rem)] leading-[1.02] tracking-[-0.045em]">
               {user === "loading" ? (
                 <>
-                  <span className="inline-block h-[1.05em] w-[8ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
+                  <span className="inline-block h-[1em] w-[8ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
                   <br />
-                  <span className="inline-block h-[1.05em] w-[13ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
+                  <span className="inline-block h-[1em] w-[13ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
                   <span className="sr-only">Loading</span>
                 </>
               ) : (
                 <>
-                  {signedIn ? `Welcome back, ${firstName}.` : "Care for the person."}
+                  {signedIn ? <><span className="hero-editorial-line animate-rise">Welcome back,</span> <em className="hero-editorial-line italic-serif animate-rise" style={{ animationDelay: "80ms" }}>{firstName}.</em></> : <span className="hero-editorial-line animate-rise">Care for the</span>}
                   <br />
-                  <span className="text-gradient">{signedIn ? "Continue with care." : "Support for the journey."}</span>
+                  {signedIn ? <span className="hero-editorial-line animate-rise" style={{ animationDelay: "160ms" }}>Continue with care.</span> : <em className="hero-editorial-line italic-serif animate-rise" style={{ animationDelay: "80ms" }}>person.</em>}
+                  {!signedIn && <>
+                    <br />
+                    <span className="hero-editorial-line animate-rise" style={{ animationDelay: "160ms" }}>Support for the</span>
+                    <br />
+                    <em className="hero-editorial-line italic-serif text-gradient animate-rise" style={{ animationDelay: "240ms" }}>journey.</em>
+                  </>}
                 </>
               )}
             </h1>
-            <p className="mt-9 max-w-xl text-lg text-muted-foreground md:text-xl">
+            <p className="mt-9 max-w-2xl text-lg text-muted-foreground md:text-xl">
               Understand changes over time, coordinate care with family, and find thoughtful guidance for the moments that matter.
             </p>
-            <div className="mt-12 min-h-12 flex flex-wrap gap-4">
+            <div className="mt-10 flex w-full max-w-xl flex-col gap-3 sm:flex-row sm:justify-center">
               {user === "loading" ? (
-                <span className="h-12 w-48 animate-pulse rounded-full bg-muted" aria-hidden />
+                <span className="h-12 w-full animate-pulse rounded-full bg-muted sm:w-48" aria-hidden />
               ) : signedIn ? (
                 <>
-                  <Button size="lg" variant="glow" asChild>
+                  <Button size="lg" variant="glow" className="w-full sm:w-auto" asChild>
                     <Link to="/activities">Resume your activities</Link>
                   </Button>
-                  <Button size="lg" variant="outline" asChild>
+                  <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
                     <Link to="/journal">Open my care journal</Link>
                   </Button>
                 </>
               ) : (
                 <>
-                  <Button size="lg" variant="glow" asChild>
+                  <Button size="lg" variant="glow" className="w-full sm:w-auto" asChild>
                     <Link to="/sign-in">Get started</Link>
                   </Button>
-                  <Button size="lg" variant="outline" asChild>
+                  <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
                     <Link to="/" hash="how-it-works">Explore how it works</Link>
                   </Button>
                 </>
               )}
             </div>
-            <p className="mt-12 flex max-w-lg items-start gap-2.5 text-sm text-muted-foreground">
+          </div>
+          <div className="relative z-10 mt-16 flex w-full flex-col items-center sm:mt-20 lg:mt-24">
+            <HeroVisual className="max-w-[55rem]" />
+            <p className="mono-label mt-2 text-muted-foreground">Illustration</p>
+            <p className="mt-7 flex max-w-xl items-start justify-center gap-2.5 text-center text-sm text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
               Designed for families and caregivers. Built to support — not replace — professional care.
             </p>
-          </div>
-          <div className="animate-rise" style={{ animationDelay: "0.15s" }}>
-            <HeroVisual />
           </div>
         </div>
       </section>

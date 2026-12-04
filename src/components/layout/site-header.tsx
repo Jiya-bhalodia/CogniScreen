@@ -73,12 +73,12 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 h-24 px-3 pt-4 sm:px-6" onFocusCapture={() => setHidden(false)}>
       <div
-        data-scrolled={scrolled}
-        className={cn(
-          "nav-pill mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full",
-          scrolled ? "py-1.5 pl-5 pr-2 sm:max-w-5xl" : "py-2.5 pl-6 pr-2.5",
-          hidden && !open && "-translate-y-[150%]",
-        )}
+          data-scrolled={scrolled}
+          className={cn(
+            "nav-pill mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full",
+            "py-2.5 pl-6 pr-2.5",
+            hidden && !open && "-translate-y-[150%]",
+          )}
       >
         <Link to="/" aria-label="Cogniscreen home" className="shrink-0">
           <Logo className={cn("transition-transform duration-300", scrolled && "scale-95")} />

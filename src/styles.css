@@ -381,6 +381,26 @@
   color: transparent;
 }
 
+@utility italic-serif {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+@utility editorial-sans {
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 400;
+}
+
+@utility mono-label {
+  font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+}
+
 @utility bg-ink-gradient {
   background-image: var(--gradient-ink);
 }
