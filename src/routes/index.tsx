@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Brain, CircleGauge, Compass, HeartHandshake, Image, Mic, NotebookPen, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Brain, ChartLine, CircleGauge, Compass, HeartHandshake, Image, Mic, NotebookPen, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlowBackdrop } from "@/components/brand/glow-backdrop";
 import { HeroVisual } from "@/components/brand/hero-visual";
@@ -29,10 +29,11 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const journeyPillars = [
-  { icon: Sparkles, title: "Understand changes", body: "Everyday observations, gathered gently over weeks instead of one stressful moment." },
-  { icon: Users, title: "Coordinate care", body: "Notes, routines and tasks shared with everyone who helps — in one place." },
-  { icon: Compass, title: "Find trusted guidance", body: "Plain-language resources and summaries you can bring to appointments." },
+const journeyHighlights = [
+  { icon: Brain, caption: <><span>Gentle </span><em className="italic-serif journey-italic">Activities</em><span> for Thinking, Memory & Speaking</span></> },
+  { icon: NotebookPen, caption: <><span>One Shared </span><em className="italic-serif journey-italic">Care Journal</em><span> for Everyone Who Helps</span></> },
+  { icon: ChartLine, caption: <><span>Your Own Results, Tracked </span><em className="italic-serif journey-italic">Over Time</em></> },
+  { icon: BookOpen, caption: <><span>Plain-Language </span><em className="italic-serif journey-italic">Guidance</em><span> & Resources</span></> },
 ] as const;
 
 const productPillars = [
@@ -152,27 +153,25 @@ function Index() {
       </section>
 
       {/* ---------- Section A — A connected care journey ---------- */}
-      <section className="container-page scroll-mt-32 py-32 md:py-44" id="journey">
-        <Reveal className="max-w-2xl">
-          <p className="eyebrow">A connected care journey</p>
-          <h2 className="mt-4 text-4xl md:text-5xl">Care is more than a single moment.</h2>
-          <p className="mt-5 text-lg text-muted-foreground">
-            Cognitive-health concerns rarely arrive as one clear event. They unfold through small observations, family conversations,
-            appointments and everyday support. Cogniscreen brings those pieces together, so the picture stays whole — and shared.
-          </p>
-        </Reveal>
-        <div className="mt-20 grid gap-8 md:grid-cols-3 lg:gap-10">
-          {journeyPillars.map(({ icon: Icon, title, body }, i) => (
-            <Reveal key={title} delay={i * 100}>
-              <SurfaceCard glass interactive className="h-full">
-                <span className="grid size-14 place-items-center rounded-full bg-lavender/30 text-primary ring-1 ring-lavender/40">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <h3 className="mt-6 text-xl">{title}</h3>
-                <p className="mt-3 text-muted-foreground">{body}</p>
-              </SurfaceCard>
-            </Reveal>
-          ))}
+      <section className="journey-editorial-section scroll-mt-32" id="journey">
+        <div className="container-page py-24 md:py-28 lg:py-24">
+          <ul className="journey-strip" aria-label="How Cogniscreen supports care">
+            {journeyHighlights.map(({ icon: Icon, caption }, i) => (
+              <li key={i} className="journey-strip-item">
+                <Reveal className="flex w-full justify-center" delay={i * 80}>
+                  <div className="flex max-w-[220px] flex-col items-center text-center">
+                    <Icon className="journey-strip-icon text-foreground/85 transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none" size={64} strokeWidth={1} aria-hidden />
+                    <p className="journey-strip-caption mt-7">{caption}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+          <Reveal className="mt-20 text-center md:mt-20" delay={320}>
+            <h2 className="journey-editorial-heading editorial-sans text-[clamp(2.5rem,7vw,5.5rem)] leading-[1.05] tracking-[-0.035em]">
+              Made for <em className="italic-serif journey-italic">Families</em>
+            </h2>
+          </Reveal>
         </div>
       </section>
 

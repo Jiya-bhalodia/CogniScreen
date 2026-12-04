@@ -345,6 +345,106 @@
     linear-gradient(135deg, color-mix(in oklab, var(--surface) 36%, transparent), transparent 58%);
 }
 
+.journey-editorial-section {
+  background: linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--lavender) 9%, transparent) 48%, transparent 100%);
+}
+
+.journey-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 1rem;
+}
+
+.journey-strip-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.journey-strip-item:not(:last-child)::after {
+  position: absolute;
+  top: 20%;
+  right: 0;
+  height: 60%;
+  width: 1px;
+  background: color-mix(in oklab, var(--foreground) 20%, transparent);
+  content: "";
+}
+
+.journey-strip-caption {
+  max-width: 220px;
+  color: var(--foreground);
+  font-family: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.25rem, 2.1vw, 1.625rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.journey-editorial-heading {
+  font-weight: 500;
+}
+
+.journey-italic {
+  font-size: 1.06em;
+}
+
+@media (width < 64rem) {
+  .journey-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journey-strip-item:nth-child(2)::after {
+    display: none;
+  }
+
+  .journey-strip-item:nth-child(-n + 2)::before {
+    position: absolute;
+    right: 10%;
+    bottom: 0;
+    left: 10%;
+    height: 1px;
+    background: color-mix(in oklab, var(--foreground) 20%, transparent);
+    content: "";
+  }
+}
+
+@media (width < 40rem) {
+  .journey-strip {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+
+  .journey-strip-item {
+    padding-block: 2.25rem;
+  }
+
+  .journey-strip-item:not(:last-child)::after {
+    top: auto;
+    right: 10%;
+    bottom: 0;
+    left: 10%;
+    height: 1px;
+    width: auto;
+  }
+
+  .journey-strip-item:nth-child(2)::after {
+    display: block;
+  }
+
+  .journey-strip-item::before {
+    display: none !important;
+  }
+
+  .journey-strip-icon {
+    height: 48px;
+    width: 48px;
+  }
+}
+
 @utility cursor-glow {
   isolation: isolate;
   &::before {
