@@ -178,23 +178,8 @@ function Index() {
       {/* ---------- Section B — Three product pillars as alternating feature blocks ---------- */}
       <section className="container-page scroll-mt-32 pt-8 pb-12 md:pb-16" id="pillars">
         <SectionIntro eyebrow="The product" title="Three gentle ideas, working together." center />
+        <PillarDeck />
       </section>
-      {productPillars.map(({ icon: Icon, name, chip, body }, i) => (
-        <FeatureBlock
-          key={name}
-          reverse={i % 2 === 1}
-          tone={i % 2 === 1 ? "lilac" : "aura"}
-          title={
-            <span className="flex items-center gap-4">
-              <span className={`grid size-12 place-items-center rounded-full ${chip}`}><Icon className="size-5" aria-hidden /></span>
-              {name}
-            </span>
-          }
-          visual={<PillarVisual index={i} />}
-        >
-          <p>{body}</p>
-        </FeatureBlock>
-      ))}
 
       {/* ---------- Section C — Real product activities ---------- */}
       <section className="container-page scroll-mt-32 py-24 md:py-32" id="activities-preview">
@@ -461,6 +446,150 @@ function ActivityMiniVisual({ visual }: { visual: ActivityVisual }) {
 }
 
 /** Decorative product-style visual for each pillar (illustrative, not real data). */
+function PillarFeature({ index }: { index: number }) {
+  const pillar = productPillars[index];
+  if (!pillar) return null;
+  const { icon: Icon, name, chip, body } = pillar;
+  return (
+    <FeatureBlock
+      reverse={index % 2 === 1}
+      tone={index % 2 === 1 ? "lilac" : "aura"}
+      title={
+        <span className="flex items-center gap-4">
+          <span className={`grid size-12 place-items-center rounded-full ${chip}`}><Icon className="size-5" aria-hidden /></span>
+          {name}
+        </span>
+      }
+      visual={<PillarVisual index={index} />}
+    >
+      <p>{body}</p>
+    </FeatureBlock>
+  );
+}
+
+function PillarDeck() {
+  const deckRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Array<HTMLElement | null>>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setReducedMotion(media.matches || document.documentElement.classList.contains("reduce-motion"));
+    updateMotion();
+    media.addEventListener("change", updateMotion);
+    const classObserver = new MutationObserver(updateMotion);
+    classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => { media.removeEventListener("change", updateMotion); classObserver.disconnect(); };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const deck = deckRef.current;
+    if (!deck) return;
+    let nearViewport = false;
+    let raf = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      nearViewport = Boolean(entry?.isIntersecting);
+      if (nearViewport) update();
+    }, { rootMargin: "35% 0px 35% 0px" });
+
+    const smoothstep = (value: number) => value * value * (3 - 2 * value);
+    const update = () => {
+      if (!nearViewport) return;
+      const rect = deck.getBoundingClientRect();
+      const start = window.scrollY + rect.top;
+      const transitionDistance = Math.max(1, window.innerHeight * 0.7);
+      const raw = Math.max(0, Math.min(productPillars.length - 1, (window.scrollY - start) / transitionDistance));
+      const floor = Math.floor(raw);
+      const fraction = raw - floor;
+      const easedFraction = fraction < 0.25 ? 0 : fraction > 0.75 ? 1 : smoothstep((fraction - 0.25) / 0.5);
+      const position = Math.min(productPillars.length - 1, floor + easedFraction);
+      const nextActive = Math.min(productPillars.length - 1, Math.round(position));
+      setActiveIndex((current) => current === nextActive ? current : nextActive);
+
+      cardRefs.current.forEach((card, index) => {
+        if (!card) return;
+        const d = index - position;
+        let transform = "translate3d(0, 0, 0) scale(1)";
+        let opacity = 1;
+        let zIndex = productPillars.length - index;
+        if (d <= -1) {
+          transform = "translate3d(0, -90px, 0) scale(1.03)";
+          opacity = 0;
+          zIndex = 0;
+        } else if (d < 0) {
+          transform = `translate3d(0, ${d * 90}px, 0) scale(${1 + (-d * 0.03)})`;
+          opacity = 1 + d;
+          zIndex = 10 + index;
+        } else {
+          const depth = Math.min(d, 2);
+          transform = `translate3d(0, ${-18 * depth}px, 0) scale(${1 - (0.05 * Math.min(depth, 1))})`;
+          opacity = 1 - (0.3 * Math.min(depth, 1));
+          zIndex = 100 - index;
+        }
+        card.style.transform = transform;
+        card.style.opacity = `${opacity}`;
+        card.style.zIndex = `${zIndex}`;
+        card.setAttribute("aria-hidden", opacity === 0 ? "true" : "false");
+      });
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(() => { raf = 0; update(); });
+    };
+    const onResize = () => onScroll();
+    observer.observe(deck);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.cancelAnimationFrame(raf);
+    };
+  }, [reducedMotion]);
+
+  const scrollToCard = (index: number) => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    const offset = window.scrollY + deck.getBoundingClientRect().top + (index * window.innerHeight * 0.7);
+    const smooth = !reducedMotion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: offset, behavior: smooth ? "smooth" : "auto" });
+  };
+
+  if (reducedMotion) {
+    return <div className="pillar-deck-reduced">{productPillars.map((pillar, index) => <article key={pillar.name} aria-label={`${pillar.name} pillar`}><PillarFeature index={index} /></article>)}</div>;
+  }
+
+  return (
+    <div ref={deckRef} className="pillar-deck">
+      <div className="pillar-deck-stage">
+        {productPillars.map((pillar, index) => (
+          <article
+            key={pillar.name}
+            ref={(element) => { cardRefs.current[index] = element; }}
+            className="pillar-deck-card"
+            aria-label={`${pillar.name} pillar`}
+          >
+            <PillarFeature index={index} />
+          </article>
+        ))}
+        <div className="pillar-deck-indicator" aria-label="Product pillars">
+          <div className="pillar-deck-indicator-line" aria-hidden><span style={{ width: `${(activeIndex / (productPillars.length - 1)) * 100}%` }} /></div>
+          <div className="pillar-deck-indicator-items">
+            {productPillars.map((pillar, index) => (
+              <button key={pillar.name} type="button" aria-current={activeIndex === index ? "step" : undefined} onClick={() => scrollToCard(index)}>
+                <span>{String(index + 1).padStart(2, "0")}</span> {pillar.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PillarVisual({ index }: { index: number }) {
   if (index === 0)
     return (

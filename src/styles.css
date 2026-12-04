@@ -392,6 +392,208 @@
   font-size: 1.06em;
 }
 
+.pillar-deck {
+  position: relative;
+  margin-top: 2rem;
+}
+
+.pillar-deck-stage {
+  position: relative;
+}
+
+.pillar-deck-card {
+  position: sticky;
+  top: 5.5rem;
+  z-index: 1;
+  will-change: transform, opacity;
+}
+
+.pillar-deck-card .feature-shell {
+  min-height: 0;
+}
+
+.pillar-deck-indicator {
+  display: none;
+}
+
+.pillar-deck-reduced {
+  display: block;
+}
+
+@media (width >= 48rem) and (height >= 43.75rem) {
+  .pillar-deck {
+    min-height: calc((100vh - 6rem) + 140vh);
+    margin-top: 1rem;
+  }
+
+  .pillar-deck-stage {
+    position: sticky;
+    top: 6rem;
+    height: calc(100vh - 6rem);
+    min-height: 38rem;
+  }
+
+  .pillar-deck-card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+
+  .pillar-deck-card > section {
+    width: 100%;
+    padding-block: 1rem;
+  }
+
+  .pillar-deck-card .feature-shell {
+    min-height: min(34rem, calc(100vh - 12rem));
+  }
+
+  .pillar-deck-indicator {
+    position: absolute;
+    right: 0;
+    bottom: 0.75rem;
+    left: 0;
+    z-index: 200;
+    display: block;
+    margin-inline: auto;
+    width: min(100%, 42rem);
+  }
+
+  .pillar-deck-indicator-line {
+    position: absolute;
+    top: 0.9rem;
+    right: 3.5rem;
+    left: 3.5rem;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .pillar-deck-indicator-line span {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+    transition: width 240ms ease;
+  }
+
+  .pillar-deck-indicator-items {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .pillar-deck-indicator button {
+    min-height: 2.5rem;
+    border-radius: 9999px;
+    padding: 0.35rem 0.65rem;
+    color: var(--muted-foreground);
+    font-family: "DM Mono", ui-monospace, monospace;
+    font-size: 0.72rem;
+    transition: color 200ms ease, transform 200ms ease;
+  }
+
+  .pillar-deck-indicator button:hover {
+    transform: translateY(-2px);
+    color: var(--foreground);
+  }
+
+  .pillar-deck-indicator button[aria-current="step"] {
+    color: var(--primary);
+  }
+
+  .pillar-deck-indicator button:focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--ring) 55%, transparent);
+    outline-offset: 3px;
+  }
+}
+
+@media (width < 48rem), (height < 43.75rem) {
+  .pillar-deck {
+    margin-top: 1rem;
+  }
+
+  .pillar-deck-stage {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .pillar-deck-card {
+    top: 5.5rem;
+  }
+
+  .pillar-deck-card:nth-child(2) { top: 6.375rem; }
+  .pillar-deck-card:nth-child(3) { top: 7.25rem; }
+
+  .pillar-deck-card > section {
+    padding-block: 1rem;
+  }
+
+  .pillar-deck-card .feature-shell {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-deck-card,
+  .pillar-deck-indicator-line span {
+    transition: none;
+    animation: none;
+    will-change: auto;
+  }
+}
+
+html.reduce-motion .pillar-deck-card,
+html.reduce-motion .pillar-deck-indicator-line span {
+  transition: none;
+  animation: none;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-deck {
+    min-height: 0 !important;
+  }
+
+  .pillar-deck-stage,
+  .pillar-deck-card {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+  }
+
+  .pillar-deck-card {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .pillar-deck-indicator {
+    display: none !important;
+  }
+}
+
+html.reduce-motion .pillar-deck {
+  min-height: 0 !important;
+}
+
+html.reduce-motion .pillar-deck-stage,
+html.reduce-motion .pillar-deck-card {
+  position: static !important;
+  display: block !important;
+  height: auto !important;
+}
+
+html.reduce-motion .pillar-deck-card {
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+html.reduce-motion .pillar-deck-indicator {
+  display: none !important;
+}
+
 @media (width < 64rem) {
   .journey-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
