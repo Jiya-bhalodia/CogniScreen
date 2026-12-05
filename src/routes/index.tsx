@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Brain, ChartLine, CircleGauge, Compass, HeartHandshake, Image, Mic, NotebookPen, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Bookmark, Brain, ChartLine, Check, CircleGauge, ClipboardList, Compass, FileText, HeartHandshake, Image, Mic, NotebookPen, ShieldCheck, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlowBackdrop } from "@/components/brand/glow-backdrop";
 import { HeroVisual } from "@/components/brand/hero-visual";
 import { Reveal } from "@/components/common/reveal";
 import { SurfaceCard } from "@/components/common/states";
-import { FeatureBlock, ProductVisual, SectionIntro, StepFlow, CtaBand } from "@/components/marketing/blocks";
+import { FeatureBlock, SectionIntro, CtaBand } from "@/components/marketing/blocks";
 import { journalQuery } from "@/services/care";
 import type { JournalEntry } from "@/services/demo-data";
 import { useAuthUser } from "@/hooks/use-auth-user";
 import { objects, type MemoryObject } from "@/data/objects";
+import { moments } from "@/data/moments";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -42,26 +43,64 @@ const productPillars = [
     name: "Understand",
     chip: "bg-seaglass text-primary",
     body: "Track observations and cognitive-health activities over time. Organise patterns and prepare useful summaries for the people who need them.",
+    headline: <>See change, <em className="italic-serif">over time.</em></>,
+    points: ["Activities and notes, together in one place", "Patterns across weeks, not one moment", "Summaries ready for appointments"],
   },
   {
     icon: HeartHandshake,
     name: "Support",
     chip: "bg-sage text-ink",
     body: "Keep care notes, daily routines, tasks and family handovers organised in one calm place — so nothing lives only in someone's head.",
+    headline: <>Share the <em className="italic-serif">load.</em></>,
+    points: ["Care notes and daily routines", "Tasks shared with the family", "Handover notes for the next carer"],
   },
   {
     icon: NotebookPen,
     name: "Connect",
     chip: "bg-mist text-accent-foreground",
     body: "Explore understandable educational resources and prepare clear information to take into healthcare appointments.",
+    headline: <>Prepare, <em className="italic-serif">together.</em></>,
+    points: ["Plain-language resources", "Questions to take to the doctor", "Save what matters for appointments"],
   },
 ] as const;
 
-const steps = [
-  { n: "01", title: "Create a care profile", body: "Add the person you care for and invite the family members who help." },
-  { n: "02", title: "Record observations and coordinate support", body: "Short notes, daily routines and shared tasks — kept together, gently." },
-  { n: "03", title: "Prepare summaries and explore guidance", body: "Walk into appointments with a clear picture, and find plain-language resources." },
+const howItWorksPillars = [
+  {
+    label: "01 · Begin",
+    title: <>Start with a <em className="italic-serif how-it-works-italic">profile.</em></>,
+    body: "Add the person you care for, what they enjoy, and the family who help. No equipment needed.",
+    visual: "profile" as const,
+  },
+  {
+    label: "02 · Notice",
+    title: <>Notice, <em className="italic-serif how-it-works-italic">gently.</em></>,
+    body: "Short activities and journal notes, gathered over weeks instead of one stressful moment.",
+    visual: "journal" as const,
+  },
+  {
+    label: "03 · Understand",
+    title: <>See the <em className="italic-serif how-it-works-italic">whole picture.</em></>,
+    body: "Your results and notes over time, organised into summaries you can bring to appointments.",
+    visual: "summary" as const,
+  },
 ] as const;
+
+type DaySlot = {
+  time: string;
+  title: string;
+  body: string;
+  icon: LucideIcon;
+  visual: "question" | "note" | "memory" | "tasks" | "handover" | "questions";
+};
+
+const daySlots: DaySlot[] = [
+  { time: "8:00 AM", title: "Begin gently", body: "A short thinking activity, at their own pace. Pause any time and pick up later.", icon: Brain, visual: "question" },
+  { time: "10:30 AM", title: "Note what you notice", body: "Add a quick entry to the care journal while it's fresh.", icon: NotebookPen, visual: "note" },
+  { time: "1:00 PM", title: "A moment for memory", body: "A few minutes of visual memory, with friendly pictures and no pressure.", icon: Image, visual: "memory" },
+  { time: "3:30 PM", title: "Share the load", body: "Assign tasks and update routines, so everyone who helps sees the same plan.", icon: Users, visual: "tasks" },
+  { time: "6:00 PM", title: "Hand over with confidence", body: "Leave a short handover note for whoever is there this evening.", icon: FileText, visual: "handover" },
+  { time: "8:30 PM", title: "Prepare for appointments", body: "Gather your notes and questions into a clear summary to bring along.", icon: ClipboardList, visual: "questions" },
+];
 
 const tagTone: Record<JournalEntry["tone"], string> = {
   warm: "bg-sage/70 text-ink",
@@ -90,29 +129,14 @@ function Index() {
       <section className="landing-hero-mesh relative -mt-24 overflow-hidden pt-24 grain">
         <GlowBackdrop />
         <div className="container-page relative flex w-full flex-col items-center py-20 text-center sm:py-28 lg:py-32">
-          <div className="flex w-full -translate-y-12 flex-col items-center sm:-translate-y-20 lg:-translate-y-28">
+          <div className="flex w-full -translate-y-8 flex-col items-center sm:-translate-y-12 lg:-translate-y-16">
             <p className="mono-label rounded-full bg-foreground px-4 py-2 text-background shadow-soft">Cognitive health, with care</p>
-            <h1 className="editorial-sans mt-9 max-w-5xl text-[clamp(2.75rem,8vw,6rem)] leading-[1.02] tracking-[-0.045em]">
-              {user === "loading" ? (
-                <>
-                  <span className="inline-block h-[1em] w-[8ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
-                  <br />
-                  <span className="inline-block h-[1em] w-[13ch] animate-pulse rounded-xl bg-muted align-middle" aria-hidden />
-                  <span className="sr-only">Loading</span>
-                </>
-              ) : (
-                <>
-                  {signedIn ? <><span className="hero-editorial-line animate-rise">Welcome back,</span> <em className="hero-editorial-line italic-serif animate-rise" style={{ animationDelay: "80ms" }}>{firstName}.</em></> : <span className="hero-editorial-line animate-rise">Care for the</span>}
-                  <br />
-                  {signedIn ? <span className="hero-editorial-line animate-rise" style={{ animationDelay: "160ms" }}>Continue with care.</span> : <em className="hero-editorial-line italic-serif animate-rise" style={{ animationDelay: "80ms" }}>person.</em>}
-                  {!signedIn && <>
-                    <br />
-                    <span className="hero-editorial-line animate-rise" style={{ animationDelay: "160ms" }}>Support for the</span>
-                    <br />
-                    <em className="hero-editorial-line italic-serif text-gradient animate-rise" style={{ animationDelay: "240ms" }}>journey.</em>
-                  </>}
-                </>
-              )}
+            <h1 className="editorial-sans mt-9 max-w-5xl text-[clamp(2.75rem,8vw,6rem)] leading-[1.02] tracking-[-0.035em]">
+              <span className="hero-editorial-line animate-rise">One place.</span>
+              <br />
+              <em className="hero-editorial-line italic-serif animate-rise" style={{ animationDelay: "80ms" }}>Every moment.</em>
+              <br />
+              <em className="hero-editorial-line italic-serif animate-rise" style={{ animationDelay: "160ms" }}>Care,</em><span className="hero-editorial-line animate-rise" style={{ animationDelay: "160ms" }}> together.</span>
             </h1>
             <p className="mt-9 max-w-2xl text-lg text-muted-foreground md:text-xl">
               Understand changes over time, coordinate care with family, and find thoughtful guidance for the moments that matter.
@@ -195,7 +219,9 @@ function Index() {
         <p className="mt-8 text-center text-sm text-muted-foreground">These activities track how you do over time. They don't diagnose anything</p>
       </section>
 
-      {/* ---------- Section D — A small moment of visual memory ---------- */}
+      <MomentsSection />
+
+      {/* ---------- Section E — A small moment of visual memory ---------- */}
       <section className="container-page scroll-mt-32 py-24 md:py-32" id="try-a-moment">
         <Reveal>
           <SectionIntro eyebrow="Try a moment of it" title="A small memory match" center>
@@ -276,15 +302,36 @@ function Index() {
       </section>
 
       {/* ---------- Section G — How it works ---------- */}
-      <section className="container-page scroll-mt-32 py-24 md:py-36" id="how-it-works">
-        <SectionIntro eyebrow="How it works" title="Three small steps, no rush." center>
+      <section className="how-it-works-section container-page scroll-mt-32 py-24 md:py-36" id="how-it-works">
+        <SectionIntro eyebrow="How it works" title={<><span>Three small steps, </span><em className="italic-serif how-it-works-italic">no rush.</em></>} center>
           <p>Cogniscreen supports conversations with healthcare professionals. It doesn't diagnose, and it never replaces their care.</p>
         </SectionIntro>
-        <StepFlow steps={steps} />
-        <Reveal className="mt-16 flex justify-center">
-          <Button size="lg" variant="outline" asChild>
-            <Link to="/caregivers">More for caregivers <ArrowRight /></Link>
-          </Button>
+
+        <div className="how-it-works-pillars mt-20 md:mt-28">
+          {howItWorksPillars.map((pillar, index) => (
+            <Reveal key={pillar.label} delay={index * 80}>
+              <article className="how-it-works-pillar">
+                <div className={`how-it-works-pillar-copy ${index % 2 === 1 ? "lg:order-2" : ""}`}>
+                  <p className="mono-label text-primary">{pillar.label}</p>
+                  <h3 className="editorial-sans mt-4 text-[clamp(2rem,4vw,3.25rem)] leading-[1.05] tracking-[-0.03em]">{pillar.title}</h3>
+                  <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">{pillar.body}</p>
+                </div>
+                <div className={`how-it-works-pillar-visual ${index % 2 === 1 ? "lg:order-1" : ""}`}>
+                  <HowItWorksMiniScreen variant={pillar.visual} />
+                </div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal className="mt-28 md:mt-40" delay={240}>
+          <div className="mx-auto max-w-5xl text-center">
+            <p className="mono-label text-primary">A day with Cogniscreen</p>
+            <h3 className="editorial-sans mt-4 text-[clamp(2.25rem,5vw,4rem)] leading-[1.05] tracking-[-0.03em]">
+              Your day, <em className="italic-serif how-it-works-italic">step by step.</em>
+            </h3>
+            <DayTimeline />
+          </div>
         </Reveal>
       </section>
 
@@ -297,6 +344,357 @@ function Index() {
         Start with a single profile and a first note. The rest can wait until you're ready.
       </CtaBand>
     </>
+  );
+}
+
+type PillarVisual = (typeof howItWorksPillars)[number]["visual"];
+
+function MiniWindow({ caption, children }: { caption: string; children: ReactNode }) {
+  return (
+    <div className="how-it-works-window">
+      <div className="how-it-works-window-bar" aria-hidden>
+        <span /><span /><span />
+      </div>
+      <div className="how-it-works-window-content">{children}</div>
+      <p className="mono-label mt-4 text-center text-muted-foreground">{caption}</p>
+    </div>
+  );
+}
+
+function SkeletonLine({ className = "" }: { className?: string }) {
+  return <span className={`how-it-works-skeleton ${className}`} aria-hidden />;
+}
+
+function HowItWorksMiniScreen({ variant }: { variant: PillarVisual }) {
+  if (variant === "profile") {
+    return (
+      <MiniWindow caption="Illustration">
+        <div className="flex items-center gap-3">
+          <span className="how-it-works-avatar">M</span>
+          <div className="flex-1 space-y-2"><SkeletonLine className="w-28" /><SkeletonLine className="w-20" /></div>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {['Gardening', 'Music', 'Walks'].map((interest) => <span key={interest} className="how-it-works-chip">{interest}</span>)}
+        </div>
+        <div className="mt-5 flex items-center justify-between border-t border-border/60 pt-4 text-sm">
+          <span className="text-muted-foreground">Invite family</span>
+          <span className="flex -space-x-2" aria-hidden><span className="how-it-works-avatar how-it-works-avatar-small">A</span><span className="how-it-works-avatar how-it-works-avatar-small">J</span></span>
+        </div>
+      </MiniWindow>
+    );
+  }
+
+  if (variant === "journal") {
+    return (
+      <MiniWindow caption="Illustration">
+        <div className="space-y-4">
+          {[['8:15', 'Morning went smoothly', 'Mood'], ['11:00', 'Reminder set', 'Routine'], ['14:30', 'A little searching for words', 'Activity']].map(([time, title, tag]) => (
+            <div key={time} className="flex gap-3 text-left">
+              <span className="mono-label w-10 shrink-0 pt-1 text-muted-foreground">{time}</span>
+              <div className="min-w-0 flex-1 border-l border-primary/30 pl-3"><p className="text-sm font-medium">{title}</p><span className="how-it-works-chip mt-2 inline-flex">{tag}</span></div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-border/60 pt-4">
+          {['Thinking', 'Memory', 'Speaking'].map((activity) => <span key={activity} className="how-it-works-chip">{activity}</span>)}
+        </div>
+      </MiniWindow>
+    );
+  }
+
+  return (
+    <MiniWindow caption="Illustration">
+      <div className="flex items-center justify-between"><span className="text-sm font-medium">Summary</span><ChartLine className="size-5 text-primary" aria-hidden /></div>
+      <svg className="mt-5 h-20 w-full text-primary" viewBox="0 0 280 80" fill="none" aria-hidden>
+        <path d="M4 64C32 60 37 40 64 47C91 54 103 22 130 32C157 42 169 51 196 30C218 13 236 29 276 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M4 72H276" stroke="currentColor" strokeOpacity=".2" />
+      </svg>
+      <div className="mt-4 space-y-2"><SkeletonLine className="w-full" /><SkeletonLine className="w-4/5" /><SkeletonLine className="w-3/5" /></div>
+      <span className="how-it-works-chip mt-5 inline-flex"><Check className="size-3" aria-hidden />Ready for the appointment</span>
+    </MiniWindow>
+  );
+}
+
+function TimelineVisual({ variant }: { variant: DaySlot["visual"] }) {
+  if (variant === "question") {
+    return <div className="how-it-works-timeline-screen"><span className="mono-label text-muted-foreground">Question</span><p className="mt-3 text-lg font-medium">What day is it today?</p><div className="mt-5 grid grid-cols-3 gap-2">{['Monday', 'Tuesday', 'Wednesday'].map((day) => <span key={day} className="how-it-works-choice">{day}</span>)}</div></div>;
+  }
+  if (variant === "note") {
+    return <div className="how-it-works-timeline-screen"><div className="flex items-center justify-between"><span className="mono-label text-muted-foreground">New note</span><Mic className="size-4 text-primary" aria-hidden /></div><div className="mt-4 min-h-20 rounded-xl border border-border/70 bg-background/40 p-3 text-sm text-muted-foreground">A small note from the morning...</div><div className="mt-4 border-t border-border/60 pt-3 text-left"><span className="mono-label text-muted-foreground">Saved entry</span><p className="mt-2 text-sm">Enjoyed breakfast together.</p></div></div>;
+  }
+  if (variant === "memory") {
+    return <div className="how-it-works-timeline-screen"><span className="mono-label text-muted-foreground">Visual memory</span><div className="mt-4 grid grid-cols-3 gap-2">{['☕', '🌿', '🔑', '🎵', '☕', '🌿'].map((emoji, index) => <span key={`${emoji}-${index}`} className={`how-it-works-picture ${index === 0 || index === 4 ? "is-highlighted" : ""}`} aria-hidden>{emoji}</span>)}</div></div>;
+  }
+  if (variant === "tasks") {
+    return <div className="how-it-works-timeline-screen"><span className="mono-label text-muted-foreground">Shared routine</span><div className="mt-4 space-y-3">{['Morning walk', 'Lunch together', 'Afternoon call'].map((task, index) => <div key={task} className="flex items-center gap-3 text-sm"><span className="how-it-works-check"><Check className={`size-3 ${index === 2 ? "opacity-0" : ""}`} aria-hidden /></span><span className="flex-1 text-left">{task}</span><span className="how-it-works-avatar how-it-works-avatar-small" aria-hidden>{['M', 'A', 'J'][index]}</span></div>)}</div></div>;
+  }
+  if (variant === "handover") {
+    return <div className="how-it-works-timeline-screen text-left"><span className="mono-label text-muted-foreground">Handover note</span><p className="mt-3 text-lg font-medium">For tonight</p><div className="mt-4 space-y-3"><SkeletonLine className="w-full" /><SkeletonLine className="w-4/5" /><SkeletonLine className="w-3/5" /></div></div>;
+  }
+  return <div className="how-it-works-timeline-screen text-left"><span className="mono-label text-muted-foreground">Questions to ask</span><div className="mt-5 space-y-4">{[1, 2, 3].map((item) => <div key={item} className="flex items-center gap-3"><span className="size-1.5 rounded-full bg-primary" aria-hidden /><SkeletonLine className="flex-1" /></div>)}</div></div>;
+}
+
+function PillarFeature({ index }: { index: number }) {
+  const pillar = productPillars[index];
+  if (!pillar) return null;
+  const { icon: Icon, name, body, headline, points } = pillar;
+  const link = index === 0 ? <Link to="/" hash="how-it-works" className="pillar-card-link">See how it works <span aria-hidden><ArrowRight className="size-4" /></span></Link> : index === 1 ? <Link to="/caregivers" className="pillar-card-link">For caregivers <span aria-hidden><ArrowRight className="size-4" /></span></Link> : <Link to="/resources" className="pillar-card-link">Explore resources <span aria-hidden><ArrowRight className="size-4" /></span></Link>;
+  const tone = index === 0 ? "understand" : index === 1 ? "support" : "connect";
+
+  return (
+    <section className={`pillar-card-section pillar-card-tone-${tone}`} aria-labelledby={`pillar-card-${tone}`}>
+      <div className="pillar-card-surface">
+        <div className="pillar-card-tab"><span className="pillar-card-tab-number">0{index + 1}</span> · {name}</div>
+        <div className="pillar-card-inner">
+          <div className="pillar-card-copy">
+            <div className="pillar-card-heading-row">
+              <span className="pillar-card-icon"><Icon className="size-5" aria-hidden /></span>
+              <span className="mono-label">0{index + 1} · {name}</span>
+            </div>
+            <h3 id={`pillar-card-${tone}`} className="pillar-card-heading">{headline}</h3>
+            <p className="pillar-card-description">{body}</p>
+            <ul className="pillar-card-points">
+              {points.map((point) => <li key={point}><span aria-hidden><Check className="size-3.5" /></span>{point}</li>)}
+            </ul>
+            {link}
+          </div>
+          <div className="pillar-card-visual"><PillarVisual index={index} /></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PillarDeck() {
+  const deckRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Array<HTMLElement | null>>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setReducedMotion(media.matches || document.documentElement.classList.contains("reduce-motion"));
+    updateMotion();
+    media.addEventListener("change", updateMotion);
+    const classObserver = new MutationObserver(updateMotion);
+    classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => { media.removeEventListener("change", updateMotion); classObserver.disconnect(); };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const deck = deckRef.current;
+    if (!deck) return;
+    let nearViewport = false;
+    let raf = 0;
+    const observer = new IntersectionObserver(([entry]) => {
+      nearViewport = Boolean(entry?.isIntersecting);
+      if (nearViewport) update();
+    }, { rootMargin: "35% 0px 35% 0px" });
+
+    const smoothstep = (value: number) => value * value * (3 - 2 * value);
+    const update = () => {
+      if (!nearViewport) return;
+      const rect = deck.getBoundingClientRect();
+      const start = window.scrollY + rect.top;
+      const transitionDistance = Math.max(1, window.innerHeight * 0.7);
+      const raw = Math.max(0, Math.min(productPillars.length - 1, (window.scrollY - start) / transitionDistance));
+      const floor = Math.floor(raw);
+      const fraction = raw - floor;
+      const easedFraction = fraction < 0.25 ? 0 : fraction > 0.75 ? 1 : smoothstep((fraction - 0.25) / 0.5);
+      const position = Math.min(productPillars.length - 1, floor + easedFraction);
+      const nextActive = Math.min(productPillars.length - 1, Math.round(position));
+      setActiveIndex((current) => current === nextActive ? current : nextActive);
+
+      cardRefs.current.forEach((card, index) => {
+        if (!card) return;
+        const d = index - position;
+        let transform = "translate3d(0, 0, 0) scale(1)";
+        let opacity = 1;
+        let zIndex = productPillars.length - index;
+        if (d <= -1) {
+          transform = "translate3d(0, -90px, 0) scale(1.03)";
+          opacity = 0;
+          zIndex = 0;
+        } else if (d < 0) {
+          transform = `translate3d(0, ${d * 90}px, 0) scale(${1 + (-d * 0.03)})`;
+          opacity = 1 + d;
+          zIndex = 10 + index;
+        } else {
+          const depth = Math.min(d, 2);
+          transform = `translate3d(0, ${-18 * depth}px, 0) scale(${1 - (0.05 * Math.min(depth, 1))})`;
+          opacity = 1 - (0.3 * Math.min(depth, 1));
+          zIndex = 100 - index;
+        }
+        card.style.transform = transform;
+        const innerOpacity = d > 0 ? Math.max(0, Math.min(1, 1 - (d * 1.8))) : 1;
+        card.style.opacity = "1";
+        card.style.zIndex = `${zIndex}`;
+        card.style.setProperty("--pillar-inner-opacity", `${innerOpacity}`);
+        card.style.setProperty("--pillar-depth", `${Math.max(-1, Math.min(2, d))}`);
+        if (Math.abs(d) < 0.2) card.dataset["active"] = "true";
+        else delete card.dataset["active"];
+        card.setAttribute("aria-hidden", opacity === 0 ? "true" : "false");
+      });
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(() => { raf = 0; update(); });
+    };
+    const onResize = () => onScroll();
+    observer.observe(deck);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.cancelAnimationFrame(raf);
+    };
+  }, [reducedMotion]);
+
+  const scrollToCard = (index: number) => {
+    const deck = deckRef.current;
+    if (!deck) return;
+    const offset = window.scrollY + deck.getBoundingClientRect().top + (index * window.innerHeight * 0.7);
+    const smooth = !reducedMotion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: offset, behavior: smooth ? "smooth" : "auto" });
+  };
+
+  if (reducedMotion) {
+    return <div className="pillar-deck-reduced">{productPillars.map((pillar, index) => <article key={pillar.name} aria-label={`${pillar.name} pillar`}><PillarFeature index={index} /></article>)}</div>;
+  }
+
+  return (
+    <div ref={deckRef} className="pillar-deck">
+      <div className="pillar-deck-stage">
+        {productPillars.map((pillar, index) => (
+          <article
+            key={pillar.name}
+            ref={(element) => { cardRefs.current[index] = element; }}
+            className="pillar-deck-card"
+            aria-label={`${pillar.name} pillar`}
+          >
+            <PillarFeature index={index} />
+          </article>
+        ))}
+        <div className="pillar-deck-indicator" aria-label="Product pillars">
+          <div className="pillar-deck-indicator-line" aria-hidden><span style={{ width: `${(activeIndex / (productPillars.length - 1)) * 100}%` }} /></div>
+          <div className="pillar-deck-indicator-items">
+            {productPillars.map((pillar, index) => (
+              <button key={pillar.name} type="button" aria-current={activeIndex === index ? "step" : undefined} onClick={() => scrollToCard(index)}>
+                <span>{String(index + 1).padStart(2, "0")}</span> {pillar.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DayTimeline() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isInView, setIsInView] = useState(false);
+  const [interacted, setInteracted] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const timelineRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => setReducedMotion(media.matches || document.documentElement.classList.contains("reduce-motion"));
+    updateMotion();
+    media.addEventListener("change", updateMotion);
+    const observer = new IntersectionObserver(([entry]) => setIsInView(Boolean(entry?.isIntersecting)), { threshold: 0.2 });
+    if (timelineRef.current) observer.observe(timelineRef.current);
+    return () => { media.removeEventListener("change", updateMotion); observer.disconnect(); };
+  }, []);
+
+  useEffect(() => {
+    if (!isInView || interacted || reducedMotion) return;
+    const timer = window.setInterval(() => setActiveIndex((value) => (value + 1) % daySlots.length), 6000);
+    return () => window.clearInterval(timer);
+  }, [interacted, isInView, reducedMotion]);
+
+  const pauseAutoAdvance = () => setInteracted(true);
+  const selectSlot = (index: number) => { setActiveIndex(index); pauseAutoAdvance(); };
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    let next = activeIndex;
+    if (event.key === "ArrowRight") next = (activeIndex + 1) % daySlots.length;
+    if (event.key === "ArrowLeft") next = (activeIndex - 1 + daySlots.length) % daySlots.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = daySlots.length - 1;
+    if (next !== activeIndex || ["Home", "End"].includes(event.key)) { event.preventDefault(); selectSlot(next); document.getElementById(`day-slot-${next}`)?.focus(); }
+  };
+  const slot = daySlots[activeIndex] ?? daySlots[0];
+  if (!slot) return null;
+  const Icon = slot.icon;
+
+  return (
+    <div ref={timelineRef} className="how-it-works-timeline mt-10" onMouseEnter={pauseAutoAdvance} onFocusCapture={pauseAutoAdvance}>
+      <div className="how-it-works-tabs" role="tablist" aria-label="A day with Cogniscreen">
+        {daySlots.map((item, index) => (
+          <button key={item.time} id={`day-slot-${index}`} type="button" role="tab" tabIndex={activeIndex === index ? 0 : -1} aria-selected={activeIndex === index} aria-controls={`day-panel-${index}`} onClick={() => selectSlot(index)} onKeyDown={onTabKeyDown} className="how-it-works-tab">
+            {item.time}
+          </button>
+        ))}
+      </div>
+      <div id={`day-panel-${activeIndex}`} role="tabpanel" aria-labelledby={`day-slot-${activeIndex}`} aria-live="polite" className="how-it-works-timeline-panel" key={activeIndex}>
+        <div className="how-it-works-timeline-copy text-left">
+          <span className="how-it-works-timeline-icon"><Icon className="size-6" aria-hidden /></span>
+          <p className="mono-label mt-7 text-primary">{slot.time}</p>
+          <h4 className="editorial-sans mt-3 text-2xl tracking-[-0.02em] md:text-3xl">{slot.title}</h4>
+          <p className="mt-4 max-w-md text-lg leading-relaxed text-muted-foreground">{slot.body}</p>
+        </div>
+        <div className="how-it-works-timeline-visual"><TimelineVisual variant={slot.visual} /></div>
+      </div>
+    </div>
+  );
+}
+
+function MomentsSection() {
+  return (
+    <section className="moments-section container-page scroll-mt-32 py-24 md:py-32" aria-labelledby="moments-heading">
+      <div className="mx-auto max-w-3xl text-center">
+        <p className="mono-label text-primary">Whoever you are</p>
+        <h2 id="moments-heading" className="editorial-sans mt-5 text-[clamp(2.5rem,7vw,5.25rem)] leading-[1.02] tracking-[-0.035em]">
+          Your home, <em className="italic-serif moments-heading-italic">your way.</em>
+        </h2>
+        <p className="mx-auto mt-6 max-w-[560px] text-lg leading-relaxed text-muted-foreground">
+          Use Cogniscreen on your own, with family beside you, or alongside a care team.
+        </p>
+      </div>
+
+      <Reveal className="moments-reveal mt-14 md:mt-20">
+        <div className="moments-grid">
+          {moments.map((moment, index) => (
+            <article key={moment.id} className={`moments-card moments-card--${moment.tone} moments-card--${index + 1}`}>
+              <figure>
+                <div className="moments-image-frame">
+                  <img src={moment.imageSrc} alt={moment.imageAlt} width="800" height="1000" loading="lazy" />
+                </div>
+                <figcaption className="moments-card-caption">
+                  <h3>{moment.title}</h3>
+                  <p className="moments-card-subline italic-serif">{moment.subline}</p>
+                  <p className="moments-card-body">{moment.body}</p>
+                </figcaption>
+              </figure>
+            </article>
+          ))}
+        </div>
+      </Reveal>
+
+      <p className="mono-label mt-9 text-center text-muted-foreground">Illustrations</p>
+      <div className="mt-8 flex justify-center">
+        <Link to="/" hash="how-it-works" className="moments-how-link group rounded-full px-4 py-2 text-base font-medium text-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/20">
+          <span>See how it works</span>
+          <span className="moments-how-arrow" aria-hidden><ArrowRight className="size-4" /></span>
+          <svg className="moments-how-underline" viewBox="0 0 180 12" aria-hidden>
+            <path d="M2 7c22-5 35 4 56 0s37-4 58 0 38 4 62-1" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
+          </svg>
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -445,203 +843,50 @@ function ActivityMiniVisual({ visual }: { visual: ActivityVisual }) {
   return <svg viewBox="0 0 72 72" className="size-[4.5rem] -rotate-90 text-primary" role="img" aria-label="An example activity score ring"><circle cx="36" cy="36" r="28" fill="none" stroke="currentColor" strokeOpacity=".16" strokeWidth="7" /><circle cx="36" cy="36" r="28" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="7" strokeDasharray="176" strokeDashoffset="42" /></svg>;
 }
 
-/** Decorative product-style visual for each pillar (illustrative, not real data). */
-function PillarFeature({ index }: { index: number }) {
-  const pillar = productPillars[index];
-  if (!pillar) return null;
-  const { icon: Icon, name, chip, body } = pillar;
-  return (
-    <FeatureBlock
-      reverse={index % 2 === 1}
-      tone={index % 2 === 1 ? "lilac" : "aura"}
-      title={
-        <span className="flex items-center gap-4">
-          <span className={`grid size-12 place-items-center rounded-full ${chip}`}><Icon className="size-5" aria-hidden /></span>
-          {name}
-        </span>
-      }
-      visual={<PillarVisual index={index} />}
-    >
-      <p>{body}</p>
-    </FeatureBlock>
-  );
-}
-
-function PillarDeck() {
-  const deckRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<Array<HTMLElement | null>>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotion = () => setReducedMotion(media.matches || document.documentElement.classList.contains("reduce-motion"));
-    updateMotion();
-    media.addEventListener("change", updateMotion);
-    const classObserver = new MutationObserver(updateMotion);
-    classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => { media.removeEventListener("change", updateMotion); classObserver.disconnect(); };
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    const deck = deckRef.current;
-    if (!deck) return;
-    let nearViewport = false;
-    let raf = 0;
-    const observer = new IntersectionObserver(([entry]) => {
-      nearViewport = Boolean(entry?.isIntersecting);
-      if (nearViewport) update();
-    }, { rootMargin: "35% 0px 35% 0px" });
-
-    const smoothstep = (value: number) => value * value * (3 - 2 * value);
-    const update = () => {
-      if (!nearViewport) return;
-      const rect = deck.getBoundingClientRect();
-      const start = window.scrollY + rect.top;
-      const transitionDistance = Math.max(1, window.innerHeight * 0.7);
-      const raw = Math.max(0, Math.min(productPillars.length - 1, (window.scrollY - start) / transitionDistance));
-      const floor = Math.floor(raw);
-      const fraction = raw - floor;
-      const easedFraction = fraction < 0.25 ? 0 : fraction > 0.75 ? 1 : smoothstep((fraction - 0.25) / 0.5);
-      const position = Math.min(productPillars.length - 1, floor + easedFraction);
-      const nextActive = Math.min(productPillars.length - 1, Math.round(position));
-      setActiveIndex((current) => current === nextActive ? current : nextActive);
-
-      cardRefs.current.forEach((card, index) => {
-        if (!card) return;
-        const d = index - position;
-        let transform = "translate3d(0, 0, 0) scale(1)";
-        let opacity = 1;
-        let zIndex = productPillars.length - index;
-        if (d <= -1) {
-          transform = "translate3d(0, -90px, 0) scale(1.03)";
-          opacity = 0;
-          zIndex = 0;
-        } else if (d < 0) {
-          transform = `translate3d(0, ${d * 90}px, 0) scale(${1 + (-d * 0.03)})`;
-          opacity = 1 + d;
-          zIndex = 10 + index;
-        } else {
-          const depth = Math.min(d, 2);
-          transform = `translate3d(0, ${-18 * depth}px, 0) scale(${1 - (0.05 * Math.min(depth, 1))})`;
-          opacity = 1 - (0.3 * Math.min(depth, 1));
-          zIndex = 100 - index;
-        }
-        card.style.transform = transform;
-        card.style.opacity = `${opacity}`;
-        card.style.zIndex = `${zIndex}`;
-        card.setAttribute("aria-hidden", opacity === 0 ? "true" : "false");
-      });
-    };
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(() => { raf = 0; update(); });
-    };
-    const onResize = () => onScroll();
-    observer.observe(deck);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onResize);
-    update();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-      window.cancelAnimationFrame(raf);
-    };
-  }, [reducedMotion]);
-
-  const scrollToCard = (index: number) => {
-    const deck = deckRef.current;
-    if (!deck) return;
-    const offset = window.scrollY + deck.getBoundingClientRect().top + (index * window.innerHeight * 0.7);
-    const smooth = !reducedMotion && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: offset, behavior: smooth ? "smooth" : "auto" });
+function PillarVisualFrame({ children, label, index }: { children: ReactNode; label: string; index: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch" || document.documentElement.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--pillar-tilt-x", `${((event.clientY - rect.top) / rect.height - 0.5) * -6}deg`);
+    event.currentTarget.style.setProperty("--pillar-tilt-y", `${((event.clientX - rect.left) / rect.width - 0.5) * 6}deg`);
+    event.currentTarget.style.setProperty("--pillar-pointer-x", `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty("--pillar-pointer-y", `${event.clientY - rect.top}px`);
   };
-
-  if (reducedMotion) {
-    return <div className="pillar-deck-reduced">{productPillars.map((pillar, index) => <article key={pillar.name} aria-label={`${pillar.name} pillar`}><PillarFeature index={index} /></article>)}</div>;
-  }
-
-  return (
-    <div ref={deckRef} className="pillar-deck">
-      <div className="pillar-deck-stage">
-        {productPillars.map((pillar, index) => (
-          <article
-            key={pillar.name}
-            ref={(element) => { cardRefs.current[index] = element; }}
-            className="pillar-deck-card"
-            aria-label={`${pillar.name} pillar`}
-          >
-            <PillarFeature index={index} />
-          </article>
-        ))}
-        <div className="pillar-deck-indicator" aria-label="Product pillars">
-          <div className="pillar-deck-indicator-line" aria-hidden><span style={{ width: `${(activeIndex / (productPillars.length - 1)) * 100}%` }} /></div>
-          <div className="pillar-deck-indicator-items">
-            {productPillars.map((pillar, index) => (
-              <button key={pillar.name} type="button" aria-current={activeIndex === index ? "step" : undefined} onClick={() => scrollToCard(index)}>
-                <span>{String(index + 1).padStart(2, "0")}</span> {pillar.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  const resetPointer = () => {
+    ref.current?.style.setProperty("--pillar-tilt-x", "0deg");
+    ref.current?.style.setProperty("--pillar-tilt-y", "0deg");
+  };
+  return <div ref={ref} className={`pillar-visual-frame pillar-visual-frame-${index}`} onPointerMove={onPointerMove} onPointerLeave={resetPointer} aria-label={label}>{children}<span className="pillar-visual-caption">Illustration</span></div>;
 }
 
+/** Decorative product-style visual for each pillar, built only from CSS, SVG and lucide icons. */
 function PillarVisual({ index }: { index: number }) {
   if (index === 0)
-    return (
-      <ProductVisual
-        floats={[
-          { content: <span className="font-medium text-foreground">Pattern noted</span>, className: "-left-2 top-4", depth: 3 },
-          { content: <span className="text-muted-foreground">Summary ready</span>, className: "-right-3 bottom-6", depth: 2 },
-        ]}
-      >
-        <p className="text-sm text-muted-foreground">Observations over time</p>
-        <div className="mt-6 flex h-36 items-end gap-2" aria-hidden>
-          {[35, 55, 45, 70, 50, 80, 65, 75].map((h, i) => (
-            <span key={i} className="flex-1 rounded-full bg-gradient-to-t from-primary/70 to-lavender/50" style={{ height: `${h}%` }} />
-          ))}
-        </div>
-        <div className="mt-6 flex justify-between text-xs text-muted-foreground"><span>Week 1</span><span>Week 8</span></div>
-      </ProductVisual>
-    );
-  if (index === 1)
-    return (
-      <ProductVisual
-        floats={[
-          { content: <span className="font-medium text-foreground">Handover shared</span>, className: "-right-2 top-2", depth: 3 },
-          { content: <span className="text-muted-foreground">Routine updated</span>, className: "-left-4 bottom-4", depth: 1 },
-        ]}
-      >
-        <p className="text-sm text-muted-foreground">Today's routine</p>
-        <ul className="mt-5 space-y-3" aria-hidden>
-          {["Morning walk", "Lunch together", "Afternoon call"].map((t, i) => (
-            <li key={t} className="flex items-center gap-3 rounded-2xl bg-muted/70 px-4 py-3">
-              <span className={`size-4 rounded-full border-2 ${i === 0 ? "border-primary bg-primary" : "border-lavender"}`} />
-              <span className="text-sm">{t}</span>
-            </li>
-          ))}
-        </ul>
-      </ProductVisual>
-    );
-  return (
-    <ProductVisual
-      floats={[
-        { content: <span className="font-medium text-foreground">Saved for appointment</span>, className: "-left-3 -top-1", depth: 2 },
-        { content: <span className="text-muted-foreground">5 min read</span>, className: "-right-2 bottom-8", depth: 3 },
-      ]}
-    >
-      <p className="text-sm text-muted-foreground">Resource</p>
-      <div className="mt-4 space-y-3" aria-hidden>
-        <span className="block h-4 w-4/5 rounded-full bg-lavender/50" />
-        <span className="block h-3 w-full rounded-full bg-muted" />
-        <span className="block h-3 w-11/12 rounded-full bg-muted" />
-        <span className="block h-3 w-3/4 rounded-full bg-muted" />
+    return <PillarVisualFrame index={index} label="Observations over time with weekly bars, a trend line, and a This week summary">
+      <div className="pillar-visual-panel pillar-observe-panel">
+        <div className="pillar-visual-panel-head"><span>Observations over time</span><span className="pillar-visual-kicker">8 weeks</span></div>
+        <div className="pillar-bars" aria-hidden>{[35, 55, 45, 70, 50, 80, 65, 75].map((height, i) => <span key={i} className="pillar-bar" style={{ "--bar-height": `${height}%` } as CSSProperties} />)}<svg className="pillar-trend-line" viewBox="0 0 400 110" preserveAspectRatio="none"><path d="M0 84 C52 77 58 63 104 70 S160 35 207 51 S270 26 315 39 S363 22 400 13" /></svg></div>
+        <div className="pillar-week-labels"><span>Week 1</span><span>Week 8</span></div>
+        <div className="pillar-this-week"><span className="pillar-visual-kicker">This week</span><span className="skeleton-line w-4/5" /><span className="skeleton-line w-full" /><span className="skeleton-line w-3/5" /></div>
       </div>
-      <div className="mt-6 h-20 rounded-2xl bg-gradient-to-br from-lilac/70 to-lavender/30" aria-hidden />
-    </ProductVisual>
-  );
+      <span className="pillar-float-chip pillar-chip-left">Pattern noted</span><span className="pillar-float-chip pillar-chip-right">Summary ready</span>
+    </PillarVisualFrame>;
+  if (index === 1)
+    return <PillarVisualFrame index={index} label="Today’s routine checklist with shared carers and a handover note">
+      <div className="pillar-visual-panel pillar-support-panel">
+        <div className="pillar-visual-panel-head"><span>Today’s routine</span><div className="pillar-avatars" aria-label="Three carers"><span>J</span><span>M</span><span>A</span></div></div>
+        <ul className="pillar-checklist" aria-hidden>{["Morning walk", "Lunch together", "Afternoon call"].map((item) => <li key={item}><span className="pillar-check-circle"><Check className="size-3" /></span><span>{item}</span></li>)}</ul>
+        <div className="pillar-handover"><span className="pillar-visual-kicker">Handover note</span><span className="skeleton-line w-full" /><span className="skeleton-line w-4/5" /><span className="skeleton-line w-3/5" /></div>
+      </div>
+      <span className="pillar-float-chip pillar-chip-right">Handover shared</span><span className="pillar-float-chip pillar-chip-left">Routine updated</span>
+    </PillarVisualFrame>;
+  return <PillarVisualFrame index={index} label="Saved resource with questions to ask and an appointment bookmark">
+    <div className="pillar-visual-panel pillar-connect-panel">
+      <div className="pillar-visual-panel-head"><span>Resource</span><Bookmark className="pillar-bookmark" aria-hidden /></div>
+      <span className="resource-title-line" /><span className="skeleton-line w-full" /><span className="skeleton-line w-11/12" /><span className="skeleton-line w-3/4" />
+      <div className="pillar-questions"><span className="pillar-visual-kicker">Questions to ask</span><span className="skeleton-line w-full" /><span className="skeleton-line w-4/5" /><span className="skeleton-line w-3/5" /></div>
+    </div>
+    <span className="pillar-float-chip pillar-chip-left">Saved for appointment</span><span className="pillar-float-chip pillar-chip-right">5 min read</span>
+  </PillarVisualFrame>;
 }
