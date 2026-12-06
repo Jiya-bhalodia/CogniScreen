@@ -99,7 +99,7 @@ function NavLink({ item, onNavigate }: { item: (typeof nav)[number]; onNavigate?
       to={item.to}
       onClick={onNavigate}
       className={cn(
-        "flex items-center gap-3 rounded-xl px-4 py-2.5 text-[0.95rem] text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground",
+        "flex min-w-0 items-center gap-3 rounded-xl px-4 py-2.5 text-[0.95rem] text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground wrap-safe",
         "data-[status=active]:bg-secondary data-[status=active]:font-medium data-[status=active]:text-foreground",
       )}
     >
@@ -196,7 +196,9 @@ function AppLayout() {
                 </div>
               </SheetContent>
             </Sheet>
-            <p className="font-display text-lg font-semibold tracking-tight">{pageTitle}</p>
+            <p className="min-w-0 wrap-safe font-display text-lg font-semibold tracking-tight">
+              {pageTitle}
+            </p>
             <div className="ml-auto flex items-center gap-1">
               <Button variant="ghost" className="px-4" asChild aria-label="Notifications">
                 <Link to="/notifications">
@@ -220,7 +222,7 @@ function AppLayout() {
                 <DropdownMenuContent align="end" className="w-60 rounded-2xl">
                   <DropdownMenuLabel>
                     <p className="font-medium">{user.name}</p>
-                    <p className="truncate text-xs font-normal text-muted-foreground">
+                    <p className="wrap-safe text-xs font-normal text-muted-foreground">
                       {user.email}
                     </p>
                   </DropdownMenuLabel>

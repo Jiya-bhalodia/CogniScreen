@@ -102,6 +102,11 @@ export const sessionStore = {
     writeJson(scopedKey, state);
     listeners.forEach((l) => l());
   },
+  clearCompleted(resultId: string) {
+    state = { ...emptySession, savedResultId: resultId };
+    writeJson(scopedKey, state);
+    listeners.forEach((l) => l());
+  },
   subscribe(l: () => void) {
     listeners.add(l);
     return () => {

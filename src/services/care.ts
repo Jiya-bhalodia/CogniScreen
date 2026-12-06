@@ -15,6 +15,7 @@ import {
   type Contact,
   type HandoverNote,
   type JournalEntry,
+  type LifeMemory,
   type LifeStory,
   type Observation,
   type SafetyConfig,
@@ -345,6 +346,23 @@ export async function addLifeMemory(input: { title: string; story: string }): Pr
     },
     ...x.state.lifeStory.memories,
   ];
+  save(x.key, x.state);
+  return x.state.lifeStory;
+}
+export async function updateLifeMemory(
+  id: string,
+  patch: Partial<Pick<LifeMemory, "title" | "story">>,
+): Promise<LifeStory> {
+  const x = await load();
+  x.state.lifeStory.memories = x.state.lifeStory.memories.map((memory) =>
+    memory.id === id
+      ? {
+          ...memory,
+          title: patch.title?.trim() ?? memory.title,
+          story: patch.story?.trim() ?? memory.story,
+        }
+      : memory,
+  );
   save(x.key, x.state);
   return x.state.lifeStory;
 }

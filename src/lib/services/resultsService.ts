@@ -1,5 +1,5 @@
 import { readJson, writeJson } from "./storage";
-import { getCurrentUser } from "@/services/auth";
+import { authService } from "./authService";
 
 export interface ActivityResult {
   id: string;
@@ -26,8 +26,8 @@ export interface ResultsService {
 
 const KEY = "cogniscreen-results";
 async function scopedResults() {
-  const user = await getCurrentUser();
-  return { userId: user?.id ?? "signed-out", key: `${KEY}:${user?.id ?? "signed-out"}` };
+  const userId = await authService.currentUserId();
+  return { userId, key: `${KEY}:${userId}` };
 }
 export const clampScore = (n: number) =>
   Math.max(0, Math.min(100, Math.round(Number.isFinite(n) ? n : 0)));

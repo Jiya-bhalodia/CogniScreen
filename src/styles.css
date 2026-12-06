@@ -4,6 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.wrap-safe {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
 /*
  * Cogniscreen design system — "clarity, connection, memory, gentle light".
  * All colours are oklch semantic tokens; light values in :root, dark in .dark.

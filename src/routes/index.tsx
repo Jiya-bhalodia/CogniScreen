@@ -45,7 +45,7 @@ import { moments } from "@/data/moments";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Cogniscreen — Care for the person. Support for the journey." },
+      { title: "Home — Cogniscreen" },
       {
         name: "description",
         content:
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content: "Cogniscreen — Care for the person. Support for the journey.",
+        content: "Home — Cogniscreen",
       },
       {
         property: "og:description",

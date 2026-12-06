@@ -115,7 +115,8 @@ describe("connected visual memory flow", () => {
     let saved = await resultsService.list();
     expect(saved).toHaveLength(1);
     expect(saved[0]?.memory_score).toBe(80);
-    expect(saved[0]?.speech_score).toBe(sessionStore.get().scores.speech);
+    expect(saved[0]?.speech_score).toBeGreaterThan(0);
+    expect(saved[0]?.user_id).toBe("memory-flow-test-user");
     expect(saved[0]?.transcript).toBe("I spoke about my day in detail");
     expect(saved[0]?.details["recallScore"]).toBe(100);
     expect(saved[0]?.details["delayedScore"]).toBe(60);
@@ -123,6 +124,25 @@ describe("connected visual memory flow", () => {
     render(<Results />);
     saved = await resultsService.list();
     expect(saved).toHaveLength(1);
+  });
+
+  it("saves one result and shows the skipped-speaking state", async () => {
+    sessionStore.set({
+      scores: { cognitive: 72, memory: 80, speech: null },
+      speechResult: null,
+      speechSkipped: true,
+      startedAt: new Date().toISOString(),
+      delayedSubmitted: true,
+    });
+
+    render(<Results />);
+    await waitFor(() => expect(screen.getByText("Speaking activity skipped")).toBeInTheDocument());
+    const saved = await resultsService.list();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.cognitive_score).toBe(72);
+    expect(saved[0]?.memory_score).toBe(80);
+    expect(saved[0]?.details["speechSkipped"]).toBe(true);
+    expect(saved[0]?.user_id).toBe("memory-flow-test-user");
   });
 
   it("resumes at Speaking when thinking and visual memory are complete", () => {
