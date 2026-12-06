@@ -7,11 +7,19 @@ import { BentoCard, CtaBand } from "@/components/marketing/blocks";
 
 export const Route = createFileRoute("/caregivers")({
   head: () => ({
-    meta: [{ property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, 
+    meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "For caregivers — Cogniscreen" },
-      { name: "description", content: "Share the load of caring: notes, routines and handovers in one calm place." },
+      {
+        name: "description",
+        content: "Share the load of caring: notes, routines and handovers in one calm place.",
+      },
       { property: "og:title", content: "For caregivers — Cogniscreen" },
-      { property: "og:description", content: "Share the load of caring: notes, routines and handovers in one calm place." },
+      {
+        property: "og:description",
+        content: "Share the load of caring: notes, routines and handovers in one calm place.",
+      },
     ],
   }),
   component: CaregiversPage,
@@ -43,14 +51,23 @@ function CaregiversPage() {
         <div className="container-page relative py-28 md:py-40">
           <Reveal className="max-w-2xl">
             <p className="eyebrow">For caregivers</p>
-            <h1 className="mt-4 text-4xl md:text-6xl">Caring shouldn't mean carrying everything alone.</h1>
+            <h1 className="mt-4 text-4xl md:text-6xl">
+              Caring shouldn't mean carrying everything alone.
+            </h1>
             <p className="mt-5 text-lg text-muted-foreground">
-              Whether you live with the person you care for or check in from afar, Cogniscreen gives you one calm place to keep
-              what matters — and to hand it over when someone else steps in.
+              Whether you live with the person you care for or check in from afar, Cogniscreen gives
+              you one calm place to keep what matters — and to hand it over when someone else steps
+              in.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" asChild><Link to="/sign-in">Get started</Link></Button>
-              <Button size="lg" variant="outline" asChild><Link to="/" hash="how-it-works">See how it works</Link></Button>
+              <Button size="lg" asChild>
+                <Link to="/sign-in">Get started</Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link to="/" hash="how-it-works">
+                  See how it works
+                </Link>
+              </Button>
             </div>
           </Reveal>
         </div>
@@ -59,8 +76,19 @@ function CaregiversPage() {
       <section className="container-page py-16 md:py-24">
         <div className="grid gap-6 md:grid-cols-6 md:auto-rows-fr">
           {supports.map(({ icon, title, body }, i) => (
-            <Reveal key={title} delay={i * 100} className={i === 0 ? "md:col-span-4 md:row-span-2" : "md:col-span-2"}>
-              <BentoCard icon={icon} title={title} to="/sign-in" cta="Get started" aura={i === 0} className={i === 0 ? "md:justify-end md:p-14" : ""}>
+            <Reveal
+              key={title}
+              delay={i * 100}
+              className={i === 0 ? "md:col-span-4 md:row-span-2" : "md:col-span-2"}
+            >
+              <BentoCard
+                icon={icon}
+                title={title}
+                to="/sign-in"
+                cta="Get started"
+                aura={i === 0}
+                className={i === 0 ? "md:justify-end md:p-14" : ""}
+              >
                 <p className={i === 0 ? "max-w-md text-lg" : ""}>{body}</p>
               </BentoCard>
             </Reveal>
@@ -75,8 +103,9 @@ function CaregiversPage() {
             <div className="relative max-w-2xl">
               <h2 className="text-3xl md:text-4xl">Support — never replace — professional care.</h2>
               <p className="mt-4 text-lg opacity-80">
-                Cogniscreen helps you organise and share what you notice. It doesn't diagnose, and the guidance you'll find is
-                written to prepare you for better conversations with healthcare professionals.
+                Cogniscreen helps you organise and share what you notice. It doesn't diagnose, and
+                the guidance you'll find is written to prepare you for better conversations with
+                healthcare professionals.
               </p>
             </div>
           </div>
@@ -85,7 +114,11 @@ function CaregiversPage() {
 
       <CtaBand
         title="A little more clarity, one day at a time."
-        action={<Button size="lg" variant="glow" asChild><Link to="/sign-in">Get started</Link></Button>}
+        action={
+          <Button size="lg" variant="glow" asChild>
+            <Link to="/sign-in">Get started</Link>
+          </Button>
+        }
       />
     </>
   );

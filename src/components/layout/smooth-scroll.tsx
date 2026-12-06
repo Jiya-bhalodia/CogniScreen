@@ -14,11 +14,17 @@ export function SmoothScroll() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("reduce-motion")) return;
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      root.classList.contains("reduce-motion")
+    )
+      return;
     let raf = 0;
     let cancelled = false;
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement | null)?.closest?.("a[href*='#']") as HTMLAnchorElement | null;
+      const a = (e.target as HTMLElement | null)?.closest?.(
+        "a[href*='#']",
+      ) as HTMLAnchorElement | null;
       if (!a || !lenis || e.metaKey || e.ctrlKey || e.shiftKey) return;
       const url = new URL(a.href, window.location.href);
       if (url.pathname !== window.location.pathname || !url.hash) return;

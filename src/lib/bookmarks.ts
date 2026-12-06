@@ -6,12 +6,21 @@ const KEY = "cogniscreen-bookmarks";
 export function useBookmarks() {
   const [bookmarks, setBookmarks] = useState<string[]>([]);
   useEffect(() => {
-    try { const v = JSON.parse(localStorage.getItem(KEY) ?? "[]"); if (Array.isArray(v)) setBookmarks(v.filter((x) => typeof x === "string")); } catch { /* ignore */ }
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+      if (Array.isArray(v)) setBookmarks(v.filter((x) => typeof x === "string"));
+    } catch {
+      /* ignore */
+    }
   }, []);
   const toggle = useCallback((slug: string) => {
     setBookmarks((prev) => {
       const next = prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug];
-      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
       return next;
     });
   }, []);

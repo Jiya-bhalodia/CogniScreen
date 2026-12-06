@@ -5,7 +5,15 @@ import { Logo } from "./glow-backdrop";
 const SEEN_KEY = "cogniscreen-intro-seen";
 const INTRO_MS = 2900;
 
-type Orb = { size: string; color: string; delay: string; top?: string; left?: string; right?: string; bottom?: string };
+type Orb = {
+  size: string;
+  color: string;
+  delay: string;
+  top?: string;
+  left?: string;
+  right?: string;
+  bottom?: string;
+};
 
 /** Softly blurred luminous forms that come into focus, blending violet, lavender,
  *  lilac and a blush highlight. */
@@ -34,7 +42,11 @@ export function IntroVeil() {
     } catch {
       return;
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduce-motion")) return;
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.classList.contains("reduce-motion")
+    )
+      return;
     setShow(true);
     timer.current = window.setTimeout(() => setShow(false), INTRO_MS);
     return () => window.clearTimeout(timer.current);
@@ -59,11 +71,22 @@ export function IntroVeil() {
           key={i}
           aria-hidden
           className="absolute animate-intro-bloom"
-          style={{ width: o.size, height: o.size, top: o.top, left: o.left, right: o.right, bottom: o.bottom, animationDelay: o.delay }}
+          style={{
+            width: o.size,
+            height: o.size,
+            top: o.top,
+            left: o.left,
+            right: o.right,
+            bottom: o.bottom,
+            animationDelay: o.delay,
+          }}
         >
           <div
             className="size-full rounded-full"
-            style={{ background: `radial-gradient(circle, ${o.color}, transparent 70%)`, filter: "blur(40px)" }}
+            style={{
+              background: `radial-gradient(circle, ${o.color}, transparent 70%)`,
+              filter: "blur(40px)",
+            }}
           />
         </div>
       ))}

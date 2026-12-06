@@ -37,6 +37,7 @@ export type ActivitySession = {
 };
 
 const KEY = "cogniscreen-activity-session";
+let scopedKey = KEY;
 export const emptySession: ActivitySession = {
   cognitiveAnswers: {},
   cognitiveScreenIndex: 0,
@@ -70,7 +71,18 @@ const listeners = new Set<() => void>();
 function ensureLoaded() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
-  state = { ...emptySession, ...readJson<Partial<ActivitySession>>(KEY, {}) };
+  const raw = window.localStorage.getItem("cogniscreen-local-session");
+  const session = raw ? (JSON.parse(raw) as { id?: string }) : null;
+  scopedKey = session?.id ? `${KEY}:${session.id}` : KEY;
+  state = { ...emptySession, ...readJson<Partial<ActivitySession>>(scopedKey, {}) };
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("cogniscreen-auth-change", () => {
+    loaded = false;
+    ensureLoaded();
+    listeners.forEach((listener) => listener());
+  });
 }
 
 export const sessionStore = {
@@ -82,12 +94,12 @@ export const sessionStore = {
     ensureLoaded();
     const p = typeof patch === "function" ? patch(state) : patch;
     state = { ...state, ...p };
-    writeJson(KEY, state);
+    writeJson(scopedKey, state);
     listeners.forEach((l) => l());
   },
   reset() {
     state = { ...emptySession, startedAt: new Date().toISOString() };
-    writeJson(KEY, state);
+    writeJson(scopedKey, state);
     listeners.forEach((l) => l());
   },
   subscribe(l: () => void) {

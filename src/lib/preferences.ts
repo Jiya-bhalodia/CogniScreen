@@ -6,13 +6,25 @@ import { useCallback, useEffect, useState } from "react";
  */
 export type TextSize = "default" | "large" | "larger";
 export type A11yPrefs = { textSize: TextSize; reduceMotion: boolean; underlineLinks: boolean };
-export type NotificationPrefs = { taskReminders: boolean; appointmentReminders: boolean; weeklySummary: boolean };
+export type NotificationPrefs = {
+  taskReminders: boolean;
+  appointmentReminders: boolean;
+  weeklySummary: boolean;
+};
 
 export const A11Y_KEY = "cogniscreen-a11y";
 const NOTIFY_KEY = "cogniscreen-notifications";
 
-export const defaultA11y: A11yPrefs = { textSize: "default", reduceMotion: false, underlineLinks: false };
-export const defaultNotify: NotificationPrefs = { taskReminders: true, appointmentReminders: true, weeklySummary: false };
+export const defaultA11y: A11yPrefs = {
+  textSize: "default",
+  reduceMotion: false,
+  underlineLinks: false,
+};
+export const defaultNotify: NotificationPrefs = {
+  taskReminders: true,
+  appointmentReminders: true,
+  weeklySummary: false,
+};
 
 export function applyA11y(p: A11yPrefs) {
   const c = document.documentElement.classList;
@@ -25,17 +37,29 @@ export function applyA11y(p: A11yPrefs) {
 function useStored<T extends object>(key: string, fallback: T, onChange?: (v: T) => void) {
   const [value, setValue] = useState<T>(fallback);
   useEffect(() => {
-    try { const raw = localStorage.getItem(key); if (raw) setValue({ ...fallback, ...JSON.parse(raw) }); } catch { /* ignore */ }
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) setValue({ ...fallback, ...JSON.parse(raw) });
+    } catch {
+      /* ignore */
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const update = useCallback((patch: Partial<T>) => {
-    setValue((prev) => {
-      const next = { ...prev, ...patch };
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* ignore */ }
-      onChange?.(next);
-      return next;
-    });
-  }, [key, onChange]);
+  const update = useCallback(
+    (patch: Partial<T>) => {
+      setValue((prev) => {
+        const next = { ...prev, ...patch };
+        try {
+          localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        onChange?.(next);
+        return next;
+      });
+    },
+    [key, onChange],
+  );
   return [value, update] as const;
 }
 

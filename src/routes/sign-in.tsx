@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { WithFamily } from "@/components/illustrations";
 import { FormAlert, PasswordInput, fieldCls } from "@/components/auth/auth-fields";
 import { validateEmail } from "@/lib/password-rules";
 import { getCurrentUser, safeNext, signIn, type AppUser } from "@/services/auth";
@@ -101,7 +102,7 @@ function SignInPage() {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout illustration={<WithFamily className="size-full" />}>
       <div className="auth-stagger">
         <div>
           <h1>Welcome back</h1>

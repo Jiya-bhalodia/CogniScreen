@@ -8,7 +8,11 @@ import { useEffect } from "react";
 export function ParallaxDriver() {
   useEffect(() => {
     const root = document.documentElement;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("reduce-motion")) return;
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      root.classList.contains("reduce-motion")
+    )
+      return;
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -20,11 +24,17 @@ export function ParallaxDriver() {
         el.style.setProperty("--parallax", offset.toFixed(1));
       });
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
-    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(raf); };
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
   return null;
 }

@@ -21,6 +21,7 @@ import {
 } from "@/components/auth/account-type-picker";
 import { passwordMeetsRules, validateEmail } from "@/lib/password-rules";
 import { safeNext, signUp } from "@/services/auth";
+import { OnYourOwn, WithCareTeam, WithFamily } from "@/components/illustrations";
 
 export const Route = createFileRoute("/create-account")({
   validateSearch: (s: Record<string, unknown>): { next?: string } => {
@@ -111,8 +112,15 @@ function CreateAccountPage() {
 
   const err = (k: keyof Errors) => (errors[k] ? `${k}-error` : undefined);
 
+  const AuthIllustration =
+    choice === "independent"
+      ? OnYourOwn
+      : choice === "professional_care" || choice === "care_professional"
+        ? WithCareTeam
+        : WithFamily;
+
   return (
-    <AuthLayout>
+    <AuthLayout illustration={<AuthIllustration className="size-full" />}>
       <div>
         {step === "type" && (
           <div className="auth-stagger">
@@ -157,7 +165,7 @@ function CreateAccountPage() {
                 <Input
                   id="name"
                   autoComplete="name"
-                  placeholder="e.g. Maya"
+                  placeholder="e.g. Alex"
                   maxLength={100}
                   value={name}
                   onChange={(e) => setName(e.target.value)}

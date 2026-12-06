@@ -6,12 +6,20 @@ import { speechService } from "@/lib/services";
 export function ReadAloudButton({ text, label = "Read aloud" }: { text: string; label?: string }) {
   const [supported, setSupported] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  useEffect(() => { setSupported(speechService.isSynthesisSupported()); return () => speechService.cancelSpeech(); }, []);
+  useEffect(() => {
+    setSupported(speechService.isSynthesisSupported());
+    return () => speechService.cancelSpeech();
+  }, []);
   if (!supported) return null;
   const toggle = () => {
-    if (speaking) { speechService.cancelSpeech(); setSpeaking(false); return; }
+    if (speaking) {
+      speechService.cancelSpeech();
+      setSpeaking(false);
+      return;
+    }
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-IN"; u.rate = 0.9;
+    u.lang = "en-IN";
+    u.rate = 0.9;
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     window.speechSynthesis.cancel();

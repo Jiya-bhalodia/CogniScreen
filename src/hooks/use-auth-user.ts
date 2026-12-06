@@ -8,9 +8,16 @@ import { getCurrentUser, type AppUser } from "@/services/auth";
  */
 export function useAuthUser(): AppUser | null | "loading" {
   const query = useQuery({ queryKey: ["auth-user"], queryFn: getCurrentUser, staleTime: 30_000 });
-  return query.isPending ? "loading" : query.data ?? null;
+  return query.isPending ? "loading" : (query.data ?? null);
 }
 
 export function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "?"
+  );
 }

@@ -9,12 +9,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "btn-sheen bg-primary text-primary-foreground shadow-soft hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0 active:shadow-soft",
+        default:
+          "btn-sheen bg-primary text-primary-foreground shadow-soft hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0 active:shadow-soft",
         glow: "btn-sheen bg-primary text-primary-foreground shadow-soft hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0",
         ink: "bg-ink text-ink-foreground shadow-soft hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0 active:shadow-soft",
         soft: "bg-primary-soft text-secondary-foreground hover:bg-secondary hover:shadow-glow hover:-translate-y-0.5",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 hover:shadow-soft",
-        outline: "border border-input bg-surface/60 text-foreground hover:bg-surface hover:border-primary/50 hover:shadow-glow hover:-translate-y-0.5",
+        destructive:
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 hover:shadow-soft",
+        outline:
+          "border border-input bg-surface/60 text-foreground hover:bg-surface hover:border-primary/50 hover:shadow-glow hover:-translate-y-0.5",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:shadow-soft",
         ghost: "text-foreground hover:bg-muted",
         link: "rounded-none px-0 text-primary underline-offset-4 hover:underline active:scale-100",
@@ -38,7 +41,9 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+    return (
+      <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />
+    );
   },
 );
 Button.displayName = "Button";

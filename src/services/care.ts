@@ -1,22 +1,14 @@
 import { queryOptions } from "@tanstack/react-query";
+import { readJson, writeJson } from "@/lib/services/storage";
+import { getCurrentUser } from "@/services/auth";
+import { setAuthorName, getAuthorName } from "./author";
+import { visibleHandovers } from "@/lib/care-logic";
 import {
   activityDefs,
-  demoAppointment,
-  demoAppointmentPrep,
-  type AppointmentPrep,
-  demoCareProfile,
-  demoCheckIns,
-  demoContacts,
-  demoHandovers,
-  demoJournal,
-  demoLifeStory,
-  demoObservations,
-  demoSafety,
-  demoTasks,
-  demoTeam,
   type ActivityKind,
   type ActivitySession,
   type Appointment,
+  type AppointmentPrep,
   type CareProfile,
   type CareTask,
   type CheckIn,
@@ -27,229 +19,388 @@ import {
   type Observation,
   type SafetyConfig,
   type TeamMember,
-} from "./demo-data";
-import { setAuthorName, getAuthorName } from "./author";
-import { visibleHandovers } from "@/lib/care-logic";
-/**
- * Data-access boundary. Every screen reads through these functions so a real
- * backend can be connected here without touching UI code. Currently demo data
- * held in memory — changes last until the page reloads.
- */
-
-export const IS_DEMO = true;
-
-// ---------- Landing-page data (unchanged) ----------
+} from "./care-types";
 
 export async function getCheckIns(): Promise<CheckIn[]> {
-  return demoCheckIns;
+  return [];
 }
-
 export async function getJournalEntries(): Promise<JournalEntry[]> {
-  return demoJournal;
+  return [];
 }
-
 export const checkInsQuery = queryOptions({ queryKey: ["check-ins"], queryFn: getCheckIns });
-export const journalQuery = queryOptions({ queryKey: ["care-journal"], queryFn: getJournalEntries });
+export const journalQuery = queryOptions({
+  queryKey: ["care-journal"],
+  queryFn: getJournalEntries,
+});
 
-// ---------- Application state (in-memory demo) ----------
-
-const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-let profile: CareProfile = { ...demoCareProfile };
-let tasks: CareTask[] = clone(demoTasks);
-let observations: Observation[] = clone(demoObservations);
-let sessions: ActivitySession[] = [];
-let team: TeamMember[] = clone(demoTeam);
-let handovers: HandoverNote[] = clone(demoHandovers);
-let contacts: Contact[] = clone(demoContacts);
-let appointment: Appointment | null = { ...demoAppointment };
-let lifeStory: LifeStory = clone(demoLifeStory);
-let safety: SafetyConfig = { ...demoSafety };
-let appointmentPrep: AppointmentPrep = clone(demoAppointmentPrep);
-
-/** Name of the signed-in user, used as the author label. */
+type CareState = {
+  profile: CareProfile;
+  tasks: CareTask[];
+  observations: Observation[];
+  sessions: ActivitySession[];
+  team: TeamMember[];
+  handovers: HandoverNote[];
+  contacts: Contact[];
+  appointment: Appointment | null;
+  lifeStory: LifeStory;
+  safety: SafetyConfig;
+  appointmentPrep: AppointmentPrep;
+};
+const blankState = (user: { id: string; name: string }): CareState => ({
+  profile: {
+    id: `profile-${user.id}`,
+    name: user.name,
+    relationship: "",
+    createdAt: new Date().toISOString(),
+  },
+  tasks: [],
+  observations: [],
+  sessions: [],
+  team: [
+    {
+      id: `owner-${user.id}`,
+      name: user.name,
+      relation: "Account holder",
+      role: "Primary caregiver",
+      permission: "Owner",
+    },
+  ],
+  handovers: [],
+  contacts: [],
+  appointment: null,
+  lifeStory: {
+    consent: false,
+    preferredName: "",
+    communication: "",
+    routines: "",
+    activities: "",
+    music: "",
+    places: "",
+    topics: "",
+    memories: [],
+  },
+  safety: { emergencyNumber: "", gpName: "", gpPhone: "", outOfHoursPhone: "" },
+  appointmentPrep: {
+    date: "",
+    purpose: "",
+    withWhom: "",
+    questions: [],
+    includedObservationIds: [],
+    changes: "",
+    concerns: "",
+    followUps: [],
+  },
+});
+async function current() {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Please sign in again.");
+  return user;
+}
+async function load() {
+  const user = await current();
+  const key = `cogniscreen:${user.id}:care`;
+  return { user, key, state: readJson<CareState>(key, blankState(user)) };
+}
+const save = (key: string, state: CareState) => writeJson(key, state);
+const uid = (prefix: string) =>
+  `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+const byOccurred = (a: Observation, b: Observation) => b.occurredAt.localeCompare(a.occurredAt);
 export function currentAuthor(): string {
   return getAuthorName();
 }
 export { setAuthorName };
 
-function listHandovers(): HandoverNote[] {
-  return visibleHandovers(handovers, currentAuthor()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
-
-const byOccurred = (a: Observation, b: Observation) => b.occurredAt.localeCompare(a.occurredAt);
-const uid = (p: string) => `${p}-${crypto.randomUUID()}`;
-
-export const profileQuery = queryOptions({ queryKey: ["care-profile"], queryFn: async () => profile });
-export const tasksQuery = queryOptions({ queryKey: ["care-tasks"], queryFn: async () => tasks });
-export const observationsQuery = queryOptions({ queryKey: ["observations"], queryFn: async () => [...observations].sort(byOccurred) });
-export const activitySessionsQuery = queryOptions({ queryKey: ["activity-sessions"], queryFn: async () => sessions });
-export const activityDefsQuery = queryOptions({ queryKey: ["activity-defs"], queryFn: async () => activityDefs });
-export const teamQuery = queryOptions({ queryKey: ["care-team"], queryFn: async () => team });
-/** Filters private notes to their author. Real enforcement belongs on the backend. */
+export const profileQuery = queryOptions({
+  queryKey: ["care-profile"],
+  queryFn: async () => (await load()).state.profile,
+});
+export const tasksQuery = queryOptions({
+  queryKey: ["care-tasks"],
+  queryFn: async () => (await load()).state.tasks,
+});
+export const observationsQuery = queryOptions({
+  queryKey: ["observations"],
+  queryFn: async () => [...(await load()).state.observations].sort(byOccurred),
+});
+export const activitySessionsQuery = queryOptions({
+  queryKey: ["activity-sessions"],
+  queryFn: async () => (await load()).state.sessions,
+});
+export const activityDefsQuery = queryOptions({
+  queryKey: ["activity-defs"],
+  queryFn: async () => activityDefs,
+});
+export const teamQuery = queryOptions({
+  queryKey: ["care-team"],
+  queryFn: async () => (await load()).state.team,
+});
 export const handoversQuery = queryOptions({
   queryKey: ["handovers"],
-  queryFn: async () => listHandovers(),
+  queryFn: async () => {
+    const { state } = await load();
+    return visibleHandovers(state.handovers, currentAuthor()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    );
+  },
 });
-export const contactsQuery = queryOptions({ queryKey: ["contacts"], queryFn: async () => contacts });
-export const appointmentQuery = queryOptions({ queryKey: ["appointment"], queryFn: async () => appointment });
-export const lifeStoryQuery = queryOptions({ queryKey: ["life-story"], queryFn: async () => lifeStory });
-export const safetyQuery = queryOptions({ queryKey: ["safety-config"], queryFn: async () => safety });
-
+export const contactsQuery = queryOptions({
+  queryKey: ["contacts"],
+  queryFn: async () => (await load()).state.contacts,
+});
+export const appointmentQuery = queryOptions({
+  queryKey: ["appointment"],
+  queryFn: async () => (await load()).state.appointment,
+});
+export const lifeStoryQuery = queryOptions({
+  queryKey: ["life-story"],
+  queryFn: async () => (await load()).state.lifeStory,
+});
+export const safetyQuery = queryOptions({
+  queryKey: ["safety-config"],
+  queryFn: async () => (await load()).state.safety,
+});
+export const appointmentPrepQuery = queryOptions({
+  queryKey: ["appointment-prep"],
+  queryFn: async () => (await load()).state.appointmentPrep,
+});
 export async function getTask(id: string): Promise<CareTask | undefined> {
-  return tasks.find((t) => t.id === id);
+  return (await load()).state.tasks.find((t) => t.id === id);
 }
-
-// ----- Tasks -----
-export type TaskInput = Pick<CareTask, "title" | "owner" | "dueDate" | "priority" | "reminder" | "kind"> & { note?: string | undefined };
-
+export type TaskInput = Pick<
+  CareTask,
+  "title" | "owner" | "dueDate" | "priority" | "reminder" | "kind"
+> & { note?: string | undefined };
 export async function addTask(input: TaskInput): Promise<CareTask[]> {
-  tasks = [{ ...input, id: uid("t"), title: input.title.trim(), note: input.note?.trim() || undefined, done: false, createdAt: new Date().toISOString() }, ...tasks];
-  return tasks;
+  const x = await load();
+  x.state.tasks = [
+    {
+      ...input,
+      id: uid("t"),
+      title: input.title.trim(),
+      note: input.note?.trim() || undefined,
+      done: false,
+      createdAt: new Date().toISOString(),
+    },
+    ...x.state.tasks,
+  ];
+  save(x.key, x.state);
+  return x.state.tasks;
 }
 export async function updateTask(id: string, patch: Partial<TaskInput>): Promise<CareTask[]> {
-  tasks = tasks.map((t) => (t.id === id ? { ...t, ...patch } : t));
-  return tasks;
+  const x = await load();
+  x.state.tasks = x.state.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t));
+  save(x.key, x.state);
+  return x.state.tasks;
 }
 export async function deleteTask(id: string): Promise<CareTask[]> {
-  tasks = tasks.filter((t) => t.id !== id);
-  return tasks;
+  const x = await load();
+  x.state.tasks = x.state.tasks.filter((t) => t.id !== id);
+  save(x.key, x.state);
+  return x.state.tasks;
 }
 export async function toggleTask(id: string): Promise<CareTask[]> {
-  tasks = tasks.map((t) => (t.id === id ? { ...t, done: !t.done, completedAt: !t.done ? new Date().toISOString() : undefined } : t));
-  return tasks;
+  const x = await load();
+  x.state.tasks = x.state.tasks.map((t) =>
+    t.id === id
+      ? { ...t, done: !t.done, completedAt: !t.done ? new Date().toISOString() : undefined }
+      : t,
+  );
+  save(x.key, x.state);
+  return x.state.tasks;
 }
-
-// ----- Observations -----
 export type ObservationInput = Pick<Observation, "category" | "note" | "occurredAt" | "author"> & {
-  title?: string | undefined; context?: string | undefined; helped?: string | undefined; forAppointment?: boolean | undefined;
+  title?: string;
+  context?: string;
+  helped?: string;
+  forAppointment?: boolean;
 };
-
 const deriveTitle = (title: string | undefined, note: string) => {
   const t = title?.trim();
   if (t) return t;
   const words = note.trim().split(/\s+/).slice(0, 6).join(" ");
   return words.length < note.trim().length ? `${words}…` : words || "Observation";
 };
-
 export async function addObservation(input: ObservationInput): Promise<Observation[]> {
-  observations = [{
-    id: uid("o"), category: input.category, title: deriveTitle(input.title, input.note), note: input.note.trim(),
-    occurredAt: input.occurredAt, context: input.context?.trim() || undefined, helped: input.helped?.trim() || undefined,
-    forAppointment: input.forAppointment || undefined, author: input.author.trim() || currentAuthor(), createdAt: new Date().toISOString(),
-  }, ...observations];
-  return [...observations].sort(byOccurred);
+  const x = await load();
+  x.state.observations = [
+    {
+      id: uid("o"),
+      category: input.category,
+      title: deriveTitle(input.title, input.note),
+      note: input.note.trim(),
+      occurredAt: input.occurredAt,
+      context: input.context?.trim() || undefined,
+      helped: input.helped?.trim() || undefined,
+      forAppointment: input.forAppointment || undefined,
+      author: input.author.trim() || x.user.name,
+      createdAt: new Date().toISOString(),
+    },
+    ...x.state.observations,
+  ];
+  save(x.key, x.state);
+  return [...x.state.observations].sort(byOccurred);
 }
-
-/** Edits keep the original author and createdAt; editedAt/editedBy mark the change. */
-export async function updateObservation(id: string, input: Omit<ObservationInput, "author">): Promise<Observation[]> {
-  observations = observations.map((o) => o.id !== id ? o : {
-    ...o, category: input.category, title: deriveTitle(input.title, input.note), note: input.note.trim(), occurredAt: input.occurredAt,
-    context: input.context?.trim() || undefined, helped: input.helped?.trim() || undefined, forAppointment: input.forAppointment || undefined,
-    editedAt: new Date().toISOString(), editedBy: currentAuthor(),
-  });
-  return [...observations].sort(byOccurred);
+export async function updateObservation(
+  id: string,
+  input: Omit<ObservationInput, "author">,
+): Promise<Observation[]> {
+  const x = await load();
+  x.state.observations = x.state.observations.map((o) =>
+    o.id !== id
+      ? o
+      : {
+          ...o,
+          category: input.category,
+          title: deriveTitle(input.title, input.note),
+          note: input.note.trim(),
+          occurredAt: input.occurredAt,
+          context: input.context?.trim() || undefined,
+          helped: input.helped?.trim() || undefined,
+          forAppointment: input.forAppointment || undefined,
+          editedAt: new Date().toISOString(),
+          editedBy: x.user.name,
+        },
+  );
+  save(x.key, x.state);
+  return [...x.state.observations].sort(byOccurred);
 }
 export async function deleteObservation(id: string): Promise<Observation[]> {
-  observations = observations.filter((o) => o.id !== id);
-  return [...observations].sort(byOccurred);
+  const x = await load();
+  x.state.observations = x.state.observations.filter((o) => o.id !== id);
+  save(x.key, x.state);
+  return [...x.state.observations].sort(byOccurred);
 }
-
-// ----- Team, handovers, contacts -----
-export async function draftInvite(input: { name: string; email: string; relation: string; permission: TeamMember["permission"] }): Promise<TeamMember[]> {
-  team = [...team, { id: uid("m"), name: input.name.trim(), email: input.email.trim(), relation: input.relation.trim() || "Family", role: "Family member", permission: input.permission, invitePending: true }];
-  return team;
+export async function draftInvite(input: {
+  name: string;
+  email: string;
+  relation: string;
+  permission: TeamMember["permission"];
+}): Promise<TeamMember[]> {
+  const x = await load();
+  x.state.team = [
+    ...x.state.team,
+    {
+      id: uid("m"),
+      name: input.name.trim(),
+      email: input.email.trim(),
+      relation: input.relation.trim() || "Family",
+      role: "Family member",
+      permission: input.permission,
+      invitePending: true,
+    },
+  ];
+  save(x.key, x.state);
+  return x.state.team;
 }
 export async function removeMember(id: string): Promise<TeamMember[]> {
-  team = team.filter((m) => m.id !== id || m.permission === "Owner");
-  return team;
+  const x = await load();
+  x.state.team = x.state.team.filter((m) => m.id !== id || m.permission === "Owner");
+  save(x.key, x.state);
+  return x.state.team;
 }
-export async function addHandover(input: Omit<HandoverNote, "id" | "createdAt" | "author">): Promise<HandoverNote[]> {
-  handovers = [{ ...input, id: uid("h"), author: currentAuthor(), createdAt: new Date().toISOString() }, ...handovers];
-  return listHandovers();
+export async function addHandover(
+  input: Omit<HandoverNote, "id" | "createdAt" | "author">,
+): Promise<HandoverNote[]> {
+  const x = await load();
+  x.state.handovers = [
+    { ...input, id: uid("h"), author: x.user.name, createdAt: new Date().toISOString() },
+    ...x.state.handovers,
+  ];
+  save(x.key, x.state);
+  return visibleHandovers(x.state.handovers, x.user.name);
 }
 export async function addContact(input: Omit<Contact, "id">): Promise<Contact[]> {
-  contacts = [...contacts, { ...input, id: uid("c") }];
-  return contacts;
+  const x = await load();
+  x.state.contacts = [...x.state.contacts, { ...input, id: uid("c") }];
+  save(x.key, x.state);
+  return x.state.contacts;
 }
 export async function deleteContact(id: string): Promise<Contact[]> {
-  contacts = contacts.filter((c) => c.id !== id);
-  return contacts;
+  const x = await load();
+  x.state.contacts = x.state.contacts.filter((c) => c.id !== id);
+  save(x.key, x.state);
+  return x.state.contacts;
 }
 export async function saveAppointment(next: Appointment | null): Promise<Appointment | null> {
-  appointment = next;
-  return appointment;
+  const x = await load();
+  x.state.appointment = next;
+  save(x.key, x.state);
+  return next;
 }
-
-// ----- Life story & safety -----
 export async function saveLifeStory(patch: Partial<LifeStory>): Promise<LifeStory> {
-  lifeStory = { ...lifeStory, ...patch };
-  return lifeStory;
+  const x = await load();
+  x.state.lifeStory = { ...x.state.lifeStory, ...patch };
+  save(x.key, x.state);
+  return x.state.lifeStory;
 }
 export async function addLifeMemory(input: { title: string; story: string }): Promise<LifeStory> {
-  lifeStory = { ...lifeStory, memories: [{ id: uid("lm"), title: input.title.trim(), story: input.story.trim(), author: currentAuthor(), createdAt: new Date().toISOString() }, ...lifeStory.memories] };
-  return lifeStory;
+  const x = await load();
+  x.state.lifeStory.memories = [
+    {
+      id: uid("lm"),
+      title: input.title.trim(),
+      story: input.story.trim(),
+      author: x.user.name,
+      createdAt: new Date().toISOString(),
+    },
+    ...x.state.lifeStory.memories,
+  ];
+  save(x.key, x.state);
+  return x.state.lifeStory;
 }
 export async function deleteLifeMemory(id: string): Promise<LifeStory> {
-  lifeStory = { ...lifeStory, memories: lifeStory.memories.filter((m) => m.id !== id) };
-  return lifeStory;
+  const x = await load();
+  x.state.lifeStory.memories = x.state.lifeStory.memories.filter((m) => m.id !== id);
+  save(x.key, x.state);
+  return x.state.lifeStory;
 }
 export async function saveSafety(next: SafetyConfig): Promise<SafetyConfig> {
-  safety = { ...next };
-  return safety;
+  const x = await load();
+  x.state.safety = { ...next };
+  save(x.key, x.state);
+  return x.state.safety;
 }
-
-export async function saveActivitySession(input: { activity: ActivityKind; summary: string }): Promise<ActivitySession[]> {
-  sessions = [
-    { id: uid("s"), activity: input.activity, startedAt: new Date().toISOString(), completedAt: new Date().toISOString(), summary: input.summary },
-    ...sessions,
+export async function saveActivitySession(input: {
+  activity: ActivityKind;
+  summary: string;
+}): Promise<ActivitySession[]> {
+  const x = await load();
+  x.state.sessions = [
+    {
+      id: uid("s"),
+      activity: input.activity,
+      startedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+      summary: input.summary,
+    },
+    ...x.state.sessions,
   ];
-  return sessions;
+  save(x.key, x.state);
+  return x.state.sessions;
 }
-
-export async function updateProfile(patch: Partial<Omit<CareProfile, "id" | "createdAt">>): Promise<CareProfile> {
-  profile = { ...profile, ...patch };
-  return profile;
+export async function updateProfile(
+  patch: Partial<Omit<CareProfile, "id" | "createdAt">>,
+): Promise<CareProfile> {
+  const x = await load();
+  x.state.profile = { ...x.state.profile, ...patch };
+  save(x.key, x.state);
+  return x.state.profile;
 }
-
-/** Settings: restore the initial sample data. */
-export async function resetDemoData(): Promise<void> {
-  profile = { ...demoCareProfile };
-  tasks = clone(demoTasks);
-  observations = clone(demoObservations);
-  sessions = [];
-  team = clone(demoTeam);
-  handovers = clone(demoHandovers);
-  contacts = clone(demoContacts);
-  appointment = { ...demoAppointment };
-  appointmentPrep = clone(demoAppointmentPrep);
-  lifeStory = clone(demoLifeStory);
-  safety = { ...demoSafety };
-}
-
-// ---------- Appointment preparation ----------
-
-export const appointmentPrepQuery = queryOptions({ queryKey: ["appointment-prep"], queryFn: async () => clone(appointmentPrep) });
-
 export async function saveAppointmentPrep(next: AppointmentPrep): Promise<AppointmentPrep> {
-  appointmentPrep = clone(next);
-  return clone(appointmentPrep);
+  const x = await load();
+  x.state.appointmentPrep = structuredClone(next);
+  save(x.key, x.state);
+  return x.state.appointmentPrep;
 }
-
-// ---------- Privacy: export / clear ----------
-
-/** Everything this demo session holds, for the "export my data" screen. */
 export async function exportCareData() {
+  const x = await load();
   return {
     exportedAt: new Date().toISOString(),
-    notice: "Demo data from this browser session. No server copy exists.",
-    profile, tasks, observations, activitySessions: sessions, team, handovers, contacts, appointment, appointmentPrep, lifeStory, safety,
+    notice: "Information saved in this browser on this device; it is not sent to a server.",
+    ...x.state,
   };
 }
-
-/** Empties the in-memory session data. Nothing exists on a server to delete. */
 export async function clearSessionData(): Promise<void> {
-  tasks = []; observations = []; sessions = []; handovers = []; contacts = [];
-  appointment = null; appointmentPrep = { ...clone(demoAppointmentPrep), questions: [], purpose: "", withWhom: "", date: "" };
-  lifeStory = clone(demoLifeStory); safety = { ...demoSafety };
-  team = team.filter((m) => m.permission === "Owner");
+  const x = await load();
+  save(x.key, blankState(x.user));
 }

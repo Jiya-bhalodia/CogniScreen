@@ -10,5 +10,9 @@ export function readJson<T>(key: string, fallback: T): T {
 }
 export function writeJson(key: string, value: unknown) {
   if (typeof window === "undefined") return;
-  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked */ }
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage full or blocked */
+  }
 }

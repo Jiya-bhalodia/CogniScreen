@@ -50,7 +50,10 @@ export function SpeechInputButton({ onTranscript }: { onTranscript: (text: strin
     instance.interimResults = false;
     instance.continuous = false;
     instance.onresult = (event) => {
-      const transcript = Array.from(event.results).map((result) => result[0]?.transcript ?? "").join(" ").trim();
+      const transcript = Array.from(event.results)
+        .map((result) => result[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
       if (transcript) onTranscript(transcript);
     };
     instance.onend = () => setListening(false);
@@ -61,14 +64,25 @@ export function SpeechInputButton({ onTranscript }: { onTranscript: (text: strin
   };
 
   return (
-    <Button type="button" variant="outline" onClick={toggle} aria-pressed={listening} aria-label={listening ? "Stop listening" : "Speak your answer"}>
+    <Button
+      type="button"
+      variant="outline"
+      onClick={toggle}
+      aria-pressed={listening}
+      aria-label={listening ? "Stop listening" : "Speak your answer"}
+    >
       {listening ? <MicOff aria-hidden /> : <Mic aria-hidden />}
       <span>{listening ? "Stop listening" : "Speak"}</span>
     </Button>
   );
 }
 
-export function WordChipsField({ value, onChange, disabled = false, label = "Your words" }: {
+export function WordChipsField({
+  value,
+  onChange,
+  disabled = false,
+  label = "Your words",
+}: {
   value: string[];
   onChange: (words: string[]) => void;
   disabled?: boolean;
@@ -78,7 +92,10 @@ export function WordChipsField({ value, onChange, disabled = false, label = "You
   const [draft, setDraft] = useState("");
   const add = (raw: string) => {
     if (disabled) return;
-    const additions = raw.split(/[\s,;]+/).map((word) => word.trim()).filter(Boolean);
+    const additions = raw
+      .split(/[\s,;]+/)
+      .map((word) => word.trim())
+      .filter(Boolean);
     const seen = new Set(value.map((word) => word.toLocaleLowerCase()));
     const uniqueAdditions = additions.filter((word) => {
       const normalized = word.toLocaleLowerCase();
@@ -100,13 +117,19 @@ export function WordChipsField({ value, onChange, disabled = false, label = "You
 
   return (
     <div className="space-y-3">
-      <label htmlFor={id} className="text-base font-medium">{label}</label>
+      <label htmlFor={id} className="text-base font-medium">
+        {label}
+      </label>
       <div className="flex flex-wrap gap-3">
         <Input
           id={id}
           value={draft}
           disabled={disabled}
-          onChange={(event) => event.target.value.endsWith(",") ? add(event.target.value) : setDraft(event.target.value)}
+          onChange={(event) =>
+            event.target.value.endsWith(",")
+              ? add(event.target.value)
+              : setDraft(event.target.value)
+          }
           onKeyDown={onKeyDown}
           onBlur={() => draft && add(draft)}
           autoComplete="off"
@@ -117,10 +140,19 @@ export function WordChipsField({ value, onChange, disabled = false, label = "You
       </div>
       <ul className="flex flex-wrap gap-2" aria-label="Words added">
         {value.map((word) => (
-          <li key={word} className="inline-flex items-center gap-1 rounded-full bg-secondary py-1.5 pl-4 pr-1.5 text-base text-secondary-foreground">
+          <li
+            key={word}
+            className="inline-flex items-center gap-1 rounded-full bg-secondary py-1.5 pl-4 pr-1.5 text-base text-secondary-foreground"
+          >
             {word}
             {!disabled && (
-              <Button type="button" variant="ghost" size="icon" onClick={() => onChange(value.filter((item) => item !== word))} aria-label={`Remove ${word}`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => onChange(value.filter((item) => item !== word))}
+                aria-label={`Remove ${word}`}
+              >
                 <X aria-hidden />
               </Button>
             )}
@@ -134,7 +166,15 @@ export function WordChipsField({ value, onChange, disabled = false, label = "You
   );
 }
 
-export function TimerRing({ seconds, running, onDone }: { seconds: number; running: boolean; onDone: () => void }) {
+export function TimerRing({
+  seconds,
+  running,
+  onDone,
+}: {
+  seconds: number;
+  running: boolean;
+  onDone: () => void;
+}) {
   const [remaining, setRemaining] = useState(seconds);
   const onDoneRef = useRef(onDone);
   const finished = useRef(false);
@@ -158,12 +198,40 @@ export function TimerRing({ seconds, running, onDone }: { seconds: number; runni
   const minuteText = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`;
 
   return (
-    <div className="inline-grid place-items-center" role="timer" aria-label={`Time left: ${Math.floor(remaining / 60)} minutes ${remaining % 60} seconds`}>
+    <div
+      className="inline-grid place-items-center"
+      role="timer"
+      aria-label={`Time left: ${Math.floor(remaining / 60)} minutes ${remaining % 60} seconds`}
+    >
       <svg width="120" height="120" viewBox="0 0 100 100" className="-rotate-90" aria-hidden="true">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="currentColor" strokeWidth="8" className="text-muted" />
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - remaining / seconds)} className="text-primary transition-[stroke-dashoffset] duration-1000 ease-linear" />
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="8"
+          className="text-muted"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - remaining / seconds)}
+          className="text-primary transition-[stroke-dashoffset] duration-1000 ease-linear"
+        />
       </svg>
-      <span className="col-start-1 row-start-1 font-display text-2xl font-semibold tabular-nums" aria-hidden="true">{minuteText}</span>
+      <span
+        className="col-start-1 row-start-1 font-display text-2xl font-semibold tabular-nums"
+        aria-hidden="true"
+      >
+        {minuteText}
+      </span>
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { Route as AuthenticatedFamilyRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedHandoverRouteImport } from './routes/_authenticated.handover'
 import { Route as AuthenticatedJournalRouteImport } from './routes/_authenticated.journal'
 import { Route as AuthenticatedLifeStoryRouteImport } from './routes/_authenticated.life-story'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated.notifications'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated.onboarding'
 import { Route as AuthenticatedSafetyRouteImport } from './routes/_authenticated.safety'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
@@ -142,6 +143,12 @@ const AuthenticatedLifeStoryRoute = AuthenticatedLifeStoryRouteImport.update({
   path: '/life-story',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -262,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/handover': typeof AuthenticatedHandoverRoute
   '/journal': typeof AuthenticatedJournalRoute
   '/life-story': typeof AuthenticatedLifeStoryRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/safety': typeof AuthenticatedSafetyRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -300,6 +308,7 @@ export interface FileRoutesByTo {
   '/handover': typeof AuthenticatedHandoverRoute
   '/journal': typeof AuthenticatedJournalRoute
   '/life-story': typeof AuthenticatedLifeStoryRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/safety': typeof AuthenticatedSafetyRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -340,6 +349,7 @@ export interface FileRoutesById {
   '/_authenticated/handover': typeof AuthenticatedHandoverRoute
   '/_authenticated/journal': typeof AuthenticatedJournalRoute
   '/_authenticated/life-story': typeof AuthenticatedLifeStoryRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/safety': typeof AuthenticatedSafetyRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -380,6 +390,7 @@ export interface FileRouteTypes {
     | '/handover'
     | '/journal'
     | '/life-story'
+    | '/notifications'
     | '/onboarding'
     | '/safety'
     | '/settings'
@@ -418,6 +429,7 @@ export interface FileRouteTypes {
     | '/handover'
     | '/journal'
     | '/life-story'
+    | '/notifications'
     | '/onboarding'
     | '/safety'
     | '/settings'
@@ -457,6 +469,7 @@ export interface FileRouteTypes {
     | '/_authenticated/handover'
     | '/_authenticated/journal'
     | '/_authenticated/life-story'
+    | '/_authenticated/notifications'
     | '/_authenticated/onboarding'
     | '/_authenticated/safety'
     | '/_authenticated/settings'
@@ -630,6 +643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLifeStoryRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
@@ -767,6 +787,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedHandoverRoute: typeof AuthenticatedHandoverRoute
   AuthenticatedJournalRoute: typeof AuthenticatedJournalRoute
   AuthenticatedLifeStoryRoute: typeof AuthenticatedLifeStoryRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedSafetyRoute: typeof AuthenticatedSafetyRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -792,6 +813,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedHandoverRoute: AuthenticatedHandoverRoute,
   AuthenticatedJournalRoute: AuthenticatedJournalRoute,
   AuthenticatedLifeStoryRoute: AuthenticatedLifeStoryRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedSafetyRoute: AuthenticatedSafetyRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,

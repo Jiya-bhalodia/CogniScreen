@@ -2,7 +2,17 @@ import type { ReactNode } from "react";
 import { GlowBackdrop } from "@/components/brand/glow-backdrop";
 
 /** Shared shell for plain informational marketing pages (privacy, accessibility, contact). */
-export function ProsePage({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: string; children: ReactNode }) {
+export function ProsePage({
+  eyebrow,
+  title,
+  intro,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  intro: string;
+  children: ReactNode;
+}) {
   return (
     <>
       <section className="relative overflow-hidden">

@@ -19,7 +19,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback((t: Theme) => {
     setThemeState(t);
     const root = document.documentElement;
-    const calm = root.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm =
+      root.classList.contains("reduce-motion") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!calm) {
       root.classList.add("theme-fade");
       window.setTimeout(() => root.classList.remove("theme-fade"), 650);

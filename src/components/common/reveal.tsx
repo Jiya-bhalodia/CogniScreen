@@ -7,7 +7,15 @@ import { cn } from "@/lib/utils";
  * preferred (the global media query collapses the animation), and whenever the
  * IntersectionObserver is missing.
  */
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
@@ -31,7 +39,11 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
   }, []);
 
   return (
-    <div ref={ref} className={cn("reveal", shown && "reveal-in", className)} style={delay ? { animationDelay: `${delay}ms` } : undefined}>
+    <div
+      ref={ref}
+      className={cn("reveal", shown && "reveal-in", className)}
+      style={delay ? { animationDelay: `${delay}ms` } : undefined}
+    >
       {children}
     </div>
   );

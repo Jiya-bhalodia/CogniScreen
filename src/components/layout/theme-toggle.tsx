@@ -6,7 +6,13 @@ export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   const next = theme === "dark" ? "light" : "dark";
   return (
-    <Button variant="ghost" className="px-4" onClick={toggleTheme} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+    <Button
+      variant="ghost"
+      className="px-4"
+      onClick={toggleTheme}
+      aria-label={`Switch to ${next} mode`}
+      title={`Switch to ${next} mode`}
+    >
       {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
       <span className="text-sm">{next === "dark" ? "Dark" : "Light"}</span>
     </Button>
