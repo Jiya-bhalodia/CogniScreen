@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
+import { toast } from "sonner";
 
 /**
  * Interface preferences only (no personal or medical data), so device storage is acceptable.
@@ -13,7 +15,6 @@ export type NotificationPrefs = {
 };
 
 export const A11Y_KEY = "cogniscreen-a11y";
-const NOTIFY_KEY = "cogniscreen-notifications";
 
 export const defaultA11y: A11yPrefs = {
   textSize: "default",
@@ -64,7 +65,58 @@ function useStored<T extends object>(key: string, fallback: T, onChange?: (v: T)
 }
 
 export const useA11yPrefs = () => useStored<A11yPrefs>(A11Y_KEY, defaultA11y, applyA11y);
-export const useNotificationPrefs = () => useStored<NotificationPrefs>(NOTIFY_KEY, defaultNotify);
+export function useNotificationPrefs() {
+  const [value, setValue] = useState(defaultNotify);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const sb = getSupabase();
+        const {
+          data: { user },
+        } = await sb.auth.getUser();
+        if (!user) return;
+        const { data, error } = await sb
+          .from("profiles")
+          .select("preferences")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (error) throw error;
+        setValue({ ...defaultNotify, ...(data?.preferences?.notifications ?? {}) });
+      } catch {
+        toast.error("Could not load notification preferences. Try refreshing this page.");
+      }
+    })();
+  }, []);
+  const update = useCallback((patch: Partial<NotificationPrefs>) => {
+    setValue((prev) => {
+      const next = { ...prev, ...patch };
+      void (async () => {
+        try {
+          const sb = getSupabase();
+          const {
+            data: { user },
+          } = await sb.auth.getUser();
+          if (!user) throw new Error("Sign in required");
+          const { data, error } = await sb
+            .from("profiles")
+            .select("preferences")
+            .eq("id", user.id)
+            .single();
+          if (error) throw error;
+          const { error: saveError } = await sb
+            .from("profiles")
+            .update({ preferences: { ...(data.preferences ?? {}), notifications: next } })
+            .eq("id", user.id);
+          if (saveError) throw saveError;
+        } catch {
+          toast.error("Could not save notification preferences.");
+        }
+      })();
+      return next;
+    });
+  }, []);
+  return [value, update] as const;
+}
 
 /** Languages with complete translations. Only English exists today. */
 export const languages = [

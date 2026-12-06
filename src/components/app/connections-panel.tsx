@@ -18,18 +18,16 @@ import {
   listConnections,
   listTrustedContacts,
   revokeConnection,
-  shareLabels,
-  updateSharing,
-  type ShareKey,
 } from "@/services/connections";
 
-const shareKeys = Object.keys(shareLabels) as ShareKey[];
-
-function copy(text: string) {
-  navigator.clipboard?.writeText(text).then(
-    () => toast.success("Invitation link copied"),
-    () => toast.error("Couldn't copy — select the link instead."),
-  );
+async function copy(text: string) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    toast.success("Invitation link copied");
+  } catch {
+    toast.error("Couldn't copy — select the link instead.");
+  }
 }
 
 export function ConnectionsPanel({ user }: { user: AppUser }) {
@@ -37,6 +35,7 @@ export function ConnectionsPanel({ user }: { user: AppUser }) {
   const connections = useQuery({ queryKey: ["connections", user.id], queryFn: listConnections });
   const isOlderAdult = user.role === "older_adult";
   const refresh = () => qc.invalidateQueries({ queryKey: ["connections", user.id] });
+  const [newLink, setNewLink] = useState("");
 
   const [email, setEmail] = useState("");
   const [kind, setKind] = useState<"family" | "professional">(
@@ -48,18 +47,12 @@ export function ConnectionsPanel({ user }: { user: AppUser }) {
     mutationFn: () => createInvitation(email, kind),
     onSuccess: (c) => {
       setEmail("");
+      setNewLink(inviteLink(c.invite_token));
       refresh();
       copy(inviteLink(c.invite_token));
     },
     onError: (e) => toast.error((e as Error).message),
   });
-  const share = useMutation({
-    mutationFn: (v: { id: string; key: ShareKey; value: boolean }) =>
-      updateSharing(v.id, { [v.key]: v.value }),
-    onSuccess: refresh,
-    onError: (e) => toast.error((e as Error).message),
-  });
-
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const err = validateEmail(email);
@@ -84,27 +77,24 @@ export function ConnectionsPanel({ user }: { user: AppUser }) {
   const list = connections.data ?? [];
 
   if (!isOlderAdult) {
-    const active = list.filter((c) => c.status === "active");
     return (
       <div className="space-y-3 text-sm">
-        {active.length === 0 ? (
+        {list.length === 0 ? (
           <p className="text-muted-foreground">
             You're not connected to anyone yet. An older adult can invite you from their Settings —
             open the link they send while signed in to this account.
           </p>
         ) : (
-          active.map((c) => (
+          list.map((c) => (
             <div key={c.id} className="rounded-2xl border border-border p-4">
               <p className="font-medium">
-                Connected as {c.kind === "family" ? "family member" : "care professional"}
+                {c.status === "active"
+                  ? `Connected with ${c.inviter_name}`
+                  : `Invitation ${c.status}`}
               </p>
               <p className="mt-1 text-muted-foreground">
-                They've chosen to share:{" "}
-                {shareKeys
-                  .filter((k) => k !== "emergency_notify" && c[k])
-                  .map((k) => shareLabels[k])
-                  .join(", ") || "nothing yet"}
-                .
+                {c.kind === "family" ? "Family member" : "Care professional"}. Account linking does
+                not provide access to private care records.
               </p>
             </div>
           ))
@@ -117,8 +107,8 @@ export function ConnectionsPanel({ user }: { user: AppUser }) {
     <div className="space-y-6">
       <p className="flex gap-2 text-sm text-muted-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Family members and care professionals sign in with their own accounts. Nothing is shared
-        until you switch it on below, and you can end a connection at any time.
+        Invitations link accounts only. Care records and private assessment results are not shared
+        through these connections. You can end a connection at any time.
       </p>
 
       <form
@@ -162,6 +152,25 @@ export function ConnectionsPanel({ user }: { user: AppUser }) {
         Invitation emails aren't sent automatically yet — we copy a private link for you to share.
         It only works for the invited email address.
       </p>
+
+      {newLink && (
+        <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/30 p-4">
+          <p className="text-sm font-medium">Invitation link created for the intended recipient</p>
+          <Input
+            aria-label="Invitation link"
+            readOnly
+            value={newLink}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <Button type="button" variant="outline" onClick={() => copy(newLink)}>
+            <Copy aria-hidden /> Copy invitation link
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Ask them to open it and sign in or register using the invited email address. No email
+            was sent.
+          </p>
+        </div>
+      )}
 
       {list.length > 0 && (
         <ul className="space-y-3">
@@ -208,20 +217,10 @@ export function ConnectionsPanel({ user }: { user: AppUser }) {
                 </div>
               </div>
               {(c.status === "active" || c.status === "pending") && (
-                <div className="mt-3 grid gap-1 border-t border-border pt-3 sm:grid-cols-2">
-                  {shareKeys.map((k) => (
-                    <label
-                      key={k}
-                      className="flex items-center justify-between gap-3 py-1.5 text-sm"
-                    >
-                      <span>{shareLabels[k]}</span>
-                      <Switch
-                        checked={c[k]}
-                        onCheckedChange={(v) => share.mutate({ id: c.id, key: k, value: v })}
-                      />
-                    </label>
-                  ))}
-                </div>
+                <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                  {c.permission} preference recorded. Cross-account access to care records is not
+                  available yet.
+                </p>
               )}
             </li>
           ))}

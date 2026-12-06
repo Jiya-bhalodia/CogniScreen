@@ -79,6 +79,7 @@ function ResultsPage() {
           result = await resultsService.get(initialSession.savedResultId);
         } else if (hasSession) {
           const currentUserId = await authService.currentUserId();
+          if (!currentUserId) throw new Error("Please sign in again.");
           result = await resultsService.save({
             user_id: currentUserId,
             cognitive_score: initialSession.scores.cognitive ?? 0,

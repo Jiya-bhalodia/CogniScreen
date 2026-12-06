@@ -30,7 +30,7 @@ export type ActivitySession = {
   scores: SessionScores;
   reasoningAnswers: string[];
   reasoningQuestions: string[];
-  cognitiveDetails: Record<string, number>;
+  cognitiveDetails: Record<string, number | boolean>;
   cognitive_score: number | null;
   savedResultId: string | null;
   startedAt: string | null;
@@ -71,14 +71,14 @@ const listeners = new Set<() => void>();
 function ensureLoaded() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
-  const raw = window.localStorage.getItem("cogniscreen-local-session");
-  const session = raw ? (JSON.parse(raw) as { id?: string }) : null;
-  scopedKey = session?.id ? `${KEY}:${session.id}` : KEY;
+  scopedKey = KEY;
   state = { ...emptySession, ...readJson<Partial<ActivitySession>>(scopedKey, {}) };
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("cogniscreen-auth-change", () => {
+  window.addEventListener("cogniscreen-auth-change", (event) => {
+    const userId = (event as CustomEvent<{ userId: string | null }>).detail?.userId;
+    scopedKey = userId ? `${KEY}:${userId}` : KEY;
     loaded = false;
     ensureLoaded();
     listeners.forEach((listener) => listener());

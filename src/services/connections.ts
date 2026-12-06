@@ -1,11 +1,7 @@
 import { getCurrentUser } from "@/services/auth";
-
-const CONNECTIONS_KEY = "cogniscreen-local-connections";
-const CONTACTS_KEY = "cogniscreen-local-trusted-contacts";
-
-type ConnectionStatus = "pending" | "active" | "declined" | "revoked";
+import { getSupabase } from "@/lib/supabase";
+type ConnectionStatus = "pending" | "active" | "declined" | "revoked" | "expired";
 export type ConnectionKind = "family" | "professional";
-
 export type Connection = {
   id: string;
   created_at: string;
@@ -23,8 +19,10 @@ export type Connection = {
   share_recordings: boolean;
   status: ConnectionStatus;
   inviter_name: string;
+  is_recipient: boolean;
+  relationship: string;
+  permission: "Can view" | "Can edit";
 };
-
 export type TrustedContact = {
   id: string;
   created_at: string;
@@ -35,7 +33,6 @@ export type TrustedContact = {
   phone: string | null;
   relationship: string | null;
 };
-
 export type ShareKey =
   | "share_journal"
   | "share_recordings"
@@ -43,7 +40,6 @@ export type ShareKey =
   | "share_care_plan"
   | "share_appointments"
   | "emergency_notify";
-
 export const shareLabels: Record<ShareKey, string> = {
   share_journal: "Care journal",
   share_recordings: "Recordings",
@@ -52,173 +48,166 @@ export const shareLabels: Record<ShareKey, string> = {
   share_appointments: "Appointments",
   emergency_notify: "Nominate for future emergency alerts",
 };
-
-function read<T>(key: string): T[] {
-  try {
-    const value = localStorage.getItem(key);
-    return value ? (JSON.parse(value) as T[]) : [];
-  } catch {
-    return [];
-  }
+async function owner() {
+  const u = await getCurrentUser();
+  if (!u) throw new Error("Please sign in again.");
+  return u;
 }
-
-function write<T>(key: string, value: T[]) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
-function randomId() {
-  return (
-    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
-}
-
-async function currentUser() {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Please sign in again.");
-  return user;
-}
-
-function visibleTo(connection: Connection, userId: string) {
-  return connection.older_adult_id === userId || connection.member_id === userId;
-}
-
-export async function listConnections(): Promise<Connection[]> {
-  const user = await currentUser();
-  return read<Connection>(CONNECTIONS_KEY)
-    .filter((connection) => visibleTo(connection, user.id))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
-}
-
-export async function createInvitation(email: string, kind: ConnectionKind): Promise<Connection> {
-  const user = await currentUser();
-  const inviteEmail = email.trim().toLowerCase();
-  if (!inviteEmail) throw new Error("Enter an email address.");
-  const connections = read<Connection>(CONNECTIONS_KEY);
-  if (
-    connections.some(
-      (connection) =>
-        connection.older_adult_id === user.id &&
-        connection.invite_email === inviteEmail &&
-        connection.kind === kind &&
-        connection.status === "pending",
-    )
-  ) {
-    throw new Error("You've already invited this email.");
-  }
-  const connection: Connection = {
-    id: randomId(),
-    created_at: new Date().toISOString(),
-    emergency_notify: false,
-    invite_email: inviteEmail,
-    invite_token: randomId(),
-    kind,
-    member_id: null,
-    older_adult_id: user.id,
-    responded_at: null,
-    share_appointments: false,
-    share_care_plan: false,
-    share_journal: false,
-    share_life_story: false,
-    share_recordings: false,
-    status: "pending",
-    inviter_name: user.name,
+function map(r: any, u: any, invitation?: InvitationInfo | null): Connection {
+  const isRecipient = r.accepted_by === u.id || r.responded_by === u.id;
+  const expired = r.status === "pending" && Date.parse(r.expires_at) <= Date.now();
+  return {
+    id: r.id,
+    created_at: r.created_at,
+    emergency_notify: !!r.sharing?.emergency_notify,
+    invite_email: r.email,
+    invite_token: r.token,
+    kind: r.kind,
+    member_id: r.accepted_by,
+    older_adult_id: r.owner_id,
+    responded_at: r.responded_at ?? null,
+    share_appointments: !!r.sharing?.share_appointments,
+    share_care_plan: !!r.sharing?.share_care_plan,
+    share_journal: !!r.sharing?.share_journal,
+    share_life_story: !!r.sharing?.share_life_story,
+    share_recordings: !!r.sharing?.share_recordings,
+    status: expired ? "expired" : r.status === "accepted" ? "active" : r.status,
+    inviter_name: isRecipient ? (invitation?.inviter_name ?? "Cogniscreen member") : u.name,
+    is_recipient: isRecipient,
+    relationship:
+      r.sharing?.relationship ??
+      (r.kind === "professional" ? "Care professional" : "Family member"),
+    permission: r.sharing?.requested_permission === "Can edit" ? "Can edit" : "Can view",
   };
-  write(CONNECTIONS_KEY, [...connections, connection]);
-  return connection;
 }
-
+export async function listConnections(): Promise<Connection[]> {
+  const u = await owner();
+  const { data, error } = await getSupabase()
+    .from("connections")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  const recipientRows = (data ?? []).filter(
+    (r) => r.accepted_by === u.id || r.responded_by === u.id,
+  );
+  const recipientInvitations = await Promise.all(
+    recipientRows.map(async (r) => {
+      const { data: invitation, error: invitationError } = await getSupabase().rpc(
+        "get_invitation",
+        { p_token: r.token },
+      );
+      if (invitationError) throw invitationError;
+      const row = Array.isArray(invitation) ? invitation[0] : invitation;
+      return [r.id, row ? ({ ...row, invite_email: u.email } as InvitationInfo) : null] as const;
+    }),
+  );
+  const inviteById = new Map(recipientInvitations);
+  return (data ?? []).map((r) => map(r, u, inviteById.get(r.id)));
+}
+export async function createInvitation(
+  email: string,
+  kind: ConnectionKind,
+  options: { relationship?: string; permission?: "Can view" | "Can edit" } = {},
+): Promise<Connection> {
+  const u = await owner(),
+    invite = email.trim().toLowerCase();
+  if (!invite) throw new Error("Enter an email address.");
+  if (invite === u.email.trim().toLowerCase())
+    throw new Error("You can't invite your own email address.");
+  const { data, error } = await getSupabase()
+    .from("connections")
+    .insert({
+      owner_id: u.id,
+      email: invite,
+      kind,
+      sharing: {
+        relationship: options.relationship?.trim() || null,
+        requested_permission: options.permission ?? "Can view",
+      },
+    })
+    .select("*")
+    .single();
+  if (error) throw error;
+  return map(data, u);
+}
 export async function updateSharing(id: string, patch: Partial<Record<ShareKey, boolean>>) {
-  const user = await currentUser();
-  const connections = read<Connection>(CONNECTIONS_KEY);
-  const connection = connections.find((candidate) => candidate.id === id);
-  if (!connection || connection.older_adult_id !== user.id)
-    throw new Error("Connection not found.");
-  write(
-    CONNECTIONS_KEY,
-    connections.map((candidate) => (candidate.id === id ? { ...candidate, ...patch } : candidate)),
-  );
+  const { data, error: readError } = await getSupabase()
+    .from("connections")
+    .select("sharing")
+    .eq("id", id)
+    .single();
+  if (readError) throw readError;
+  const { error } = await getSupabase()
+    .from("connections")
+    .update({ sharing: { ...data.sharing, ...patch } })
+    .eq("id", id);
+  if (error) throw error;
 }
-
 export async function revokeConnection(id: string) {
-  const user = await currentUser();
-  const connections = read<Connection>(CONNECTIONS_KEY);
-  const connection = connections.find((candidate) => candidate.id === id);
-  if (!connection || connection.older_adult_id !== user.id)
-    throw new Error("Connection not found.");
-  write(
-    CONNECTIONS_KEY,
-    connections.map((candidate) =>
-      candidate.id === id
-        ? { ...candidate, status: "revoked" as const, responded_at: new Date().toISOString() }
-        : candidate,
-    ),
-  );
+  const { error } = await getSupabase()
+    .from("connections")
+    .update({ status: "revoked" })
+    .eq("id", id);
+  if (error) throw error;
 }
-
 export async function deleteConnection(id: string) {
-  const user = await currentUser();
-  const connections = read<Connection>(CONNECTIONS_KEY);
-  const connection = connections.find((candidate) => candidate.id === id);
-  if (!connection || !visibleTo(connection, user.id)) throw new Error("Connection not found.");
-  write(
-    CONNECTIONS_KEY,
-    connections.filter((candidate) => candidate.id !== id),
-  );
+  const { error } = await getSupabase().from("connections").delete().eq("id", id);
+  if (error) throw error;
 }
-
 export function inviteLink(token: string) {
   return `${window.location.origin}/invite/${token}`;
 }
-
-export async function getInvitation(token: string) {
-  const user = await currentUser();
-  const invitation = read<Connection>(CONNECTIONS_KEY).find(
-    (connection) =>
-      connection.invite_token === token &&
-      connection.invite_email === user.email.trim().toLowerCase(),
-  );
-  if (!invitation) return null;
-  return {
-    invite_email: invitation.invite_email,
-    inviter_name: invitation.inviter_name,
-    kind: invitation.kind,
-    status: invitation.status,
-  };
+export type InvitationInfo = {
+  invite_email: string;
+  inviter_name: string;
+  kind: ConnectionKind;
+  status: ConnectionStatus;
+  relationship: string | null;
+  requested_permission: "Can view" | "Can edit" | null;
+};
+export async function getInvitation(token: string): Promise<InvitationInfo | null> {
+  await owner();
+  const { data, error } = await getSupabase().rpc("get_invitation", { p_token: token });
+  if (error) throw error;
+  const r = Array.isArray(data) ? data[0] : data;
+  return r
+    ? {
+        invite_email: "",
+        inviter_name: r.inviter_name,
+        kind: r.kind,
+        status: r.status,
+        relationship: r.relationship ?? null,
+        requested_permission: r.requested_permission ?? null,
+      }
+    : null;
 }
-
 export async function respondInvitation(token: string, accept: boolean) {
-  const user = await currentUser();
-  const connections = read<Connection>(CONNECTIONS_KEY);
-  const invitation = connections.find(
-    (connection) =>
-      connection.invite_token === token &&
-      connection.invite_email === user.email.trim().toLowerCase(),
-  );
-  if (!invitation) throw new Error("This invitation was not found for your signed-in email.");
-  if (invitation.status !== "pending")
-    throw new Error(`This invitation is already ${invitation.status}.`);
-  write(
-    CONNECTIONS_KEY,
-    connections.map((connection) =>
-      connection.id === invitation.id
-        ? {
-            ...connection,
-            status: accept ? ("active" as const) : ("declined" as const),
-            member_id: accept ? user.id : null,
-            responded_at: new Date().toISOString(),
-          }
-        : connection,
-    ),
-  );
+  await owner();
+  const { error } = await getSupabase().rpc("accept_invitation", {
+    p_token: token,
+    p_accept: accept,
+  });
+  if (error) throw error;
 }
-
 export async function listTrustedContacts(): Promise<TrustedContact[]> {
-  const user = await currentUser();
-  return read<TrustedContact>(CONTACTS_KEY)
-    .filter((contact) => contact.owner_id === user.id)
-    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const u = await owner();
+  const { data, error } = await getSupabase()
+    .from("contacts")
+    .select("*")
+    .eq("kind", "trusted")
+    .order("created_at");
+  if (error) throw error;
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    created_at: r.created_at,
+    email: r.email,
+    emergency_contact: r.notes === "emergency",
+    name: r.name,
+    owner_id: u.id,
+    phone: r.phone,
+    relationship: r.relationship,
+  }));
 }
-
 export type ContactInput = {
   name: string;
   relationship?: string;
@@ -226,33 +215,26 @@ export type ContactInput = {
   email?: string;
   emergency_contact: boolean;
 };
-
 export async function addTrustedContact(c: ContactInput) {
-  const user = await currentUser();
-  const name = c.name.trim();
-  if (!name) throw new Error("Enter a contact name.");
-  const contact: TrustedContact = {
-    id: randomId(),
-    created_at: new Date().toISOString(),
-    email: c.email?.trim().toLowerCase() || null,
-    emergency_contact: c.emergency_contact,
-    name,
-    owner_id: user.id,
-    phone: c.phone?.trim() || null,
-    relationship: c.relationship?.trim() || null,
-  };
-  write(CONTACTS_KEY, [...read<TrustedContact>(CONTACTS_KEY), contact]);
+  const u = await owner();
+  const { error } = await getSupabase()
+    .from("contacts")
+    .insert({
+      user_id: u.id,
+      name: c.name.trim(),
+      relationship: c.relationship ?? null,
+      phone: c.phone ?? null,
+      email: c.email ?? null,
+      notes: c.emergency_contact ? "emergency" : null,
+      kind: "trusted",
+    });
+  if (error) throw error;
 }
-
 export async function deleteTrustedContact(id: string) {
-  const user = await currentUser();
-  const contacts = read<TrustedContact>(CONTACTS_KEY);
-  const contact = contacts.find(
-    (candidate) => candidate.id === id && candidate.owner_id === user.id,
-  );
-  if (!contact) throw new Error("Trusted contact not found.");
-  write(
-    CONTACTS_KEY,
-    contacts.filter((candidate) => candidate.id !== id),
-  );
+  const { error } = await getSupabase()
+    .from("contacts")
+    .delete()
+    .eq("id", id)
+    .eq("kind", "trusted");
+  if (error) throw error;
 }

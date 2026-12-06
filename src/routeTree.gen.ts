@@ -33,6 +33,8 @@ import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSafetyRouteImport } from './routes/_authenticated.safety'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
 import { Route as AuthenticatedWeeklyRouteImport } from './routes/_authenticated.weekly'
+import { Route as ApiScoreRouteImport } from './routes/api.score'
+import { Route as ApiSpeechRouteImport } from './routes/api.speech'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ResourcesIndexRouteImport } from './routes/resources.index'
 import { Route as ResourcesSlugRouteImport } from './routes/resources.$slug'
@@ -169,6 +171,16 @@ const AuthenticatedWeeklyRoute = AuthenticatedWeeklyRouteImport.update({
   path: '/weekly',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ApiScoreRoute = ApiScoreRouteImport.update({
+  id: '/api/score',
+  path: '/api/score',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSpeechRoute = ApiSpeechRouteImport.update({
+  id: '/api/speech',
+  path: '/api/speech',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -274,6 +286,8 @@ export interface FileRoutesByFullPath {
   '/safety': typeof AuthenticatedSafetyRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/weekly': typeof AuthenticatedWeeklyRoute
+  '/api/score': typeof ApiScoreRoute
+  '/api/speech': typeof ApiSpeechRoute
   '/invite/$token': typeof InviteTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/resources/': typeof ResourcesIndexRoute
@@ -313,6 +327,8 @@ export interface FileRoutesByTo {
   '/safety': typeof AuthenticatedSafetyRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/weekly': typeof AuthenticatedWeeklyRoute
+  '/api/score': typeof ApiScoreRoute
+  '/api/speech': typeof ApiSpeechRoute
   '/invite/$token': typeof InviteTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/resources': typeof ResourcesIndexRoute
@@ -354,6 +370,8 @@ export interface FileRoutesById {
   '/_authenticated/safety': typeof AuthenticatedSafetyRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/weekly': typeof AuthenticatedWeeklyRoute
+  '/api/score': typeof ApiScoreRoute
+  '/api/speech': typeof ApiSpeechRoute
   '/invite/$token': typeof InviteTokenRoute
   '/resources/$slug': typeof ResourcesSlugRoute
   '/resources/': typeof ResourcesIndexRoute
@@ -395,6 +413,8 @@ export interface FileRouteTypes {
     | '/safety'
     | '/settings'
     | '/weekly'
+    | '/api/score'
+    | '/api/speech'
     | '/invite/$token'
     | '/resources/$slug'
     | '/resources/'
@@ -434,6 +454,8 @@ export interface FileRouteTypes {
     | '/safety'
     | '/settings'
     | '/weekly'
+    | '/api/score'
+    | '/api/speech'
     | '/invite/$token'
     | '/resources/$slug'
     | '/resources'
@@ -474,6 +496,8 @@ export interface FileRouteTypes {
     | '/_authenticated/safety'
     | '/_authenticated/settings'
     | '/_authenticated/weekly'
+    | '/api/score'
+    | '/api/speech'
     | '/invite/$token'
     | '/resources/$slug'
     | '/resources/'
@@ -503,6 +527,8 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignInRoute: typeof SignInRoute
+  ApiScoreRoute: typeof ApiScoreRoute
+  ApiSpeechRoute: typeof ApiSpeechRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ResourcesSlugRoute: typeof ResourcesSlugRoute
   ResourcesIndexRoute: typeof ResourcesIndexRoute
@@ -678,6 +704,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWeeklyRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/score': {
+      id: '/api/score'
+      path: '/api/score'
+      fullPath: '/api/score'
+      preLoaderRoute: typeof ApiScoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/speech': {
+      id: '/api/speech'
+      path: '/api/speech'
+      fullPath: '/api/speech'
+      preLoaderRoute: typeof ApiSpeechRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -851,6 +891,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignInRoute: SignInRoute,
+  ApiScoreRoute: ApiScoreRoute,
+  ApiSpeechRoute: ApiSpeechRoute,
   InviteTokenRoute: InviteTokenRoute,
   ResourcesSlugRoute: ResourcesSlugRoute,
   ResourcesIndexRoute: ResourcesIndexRoute,

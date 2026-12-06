@@ -1,20 +1,15 @@
 import { getCurrentUser, type AppUser } from "@/services/auth";
-
+import { getSupabase } from "@/lib/supabase";
 export interface AuthService {
   currentUser(): Promise<AppUser | null>;
-  currentUserId(): Promise<string>;
+  currentUserId(): Promise<string | null>;
 }
-
-/** Wraps the existing sign-in state; falls back to a device id when signed out. */
-// TODO: connect backend
-export const localAuthService: AuthService = {
-  async currentUser() {
-    return getCurrentUser().catch(() => null);
-  },
+export const authService: AuthService = {
+  currentUser: getCurrentUser,
   async currentUserId() {
-    const u = await getCurrentUser().catch(() => null);
-    return u?.id ?? "local-device";
+    const { data, error } = await getSupabase().auth.getUser();
+    if (error && error.name !== "AuthSessionMissingError") throw error;
+    return data.user?.id ?? null;
   },
 };
-
-export const authService: AuthService = localAuthService;
+export const localAuthService = authService;

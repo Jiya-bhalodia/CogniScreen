@@ -34,7 +34,8 @@ function ResetPasswordPage() {
   useEffect(() => {
     void getCurrentUser().then((user) => setReady(user ? "ok" : "invalid"));
     const subscription = onAuthStateChange((event, user) => {
-      if (event === "SIGNED_IN" || event === "USER_UPDATED") setReady(user ? "ok" : "invalid");
+      if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "PASSWORD_RECOVERY")
+        setReady(user ? "ok" : "invalid");
       if (event === "SIGNED_OUT") setReady("invalid");
     });
     return () => subscription.unsubscribe();

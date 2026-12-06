@@ -3,9 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import type { ComponentType, ReactNode } from "react";
 import { objects } from "@/data/objects";
 import { sessionStore } from "@/lib/activity-session";
+import { speechService } from "@/lib/services/speechService";
 import { resultsService } from "@/lib/services/resultsService";
 
-const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
+const { navigate, storedResults } = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  storedResults: [] as any[],
+}));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options }),
   useNavigate: () => navigate,
@@ -14,6 +18,34 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/lib/services/authService", () => ({
   authService: { currentUserId: async () => "memory-flow-test-user" },
 }));
+vi.mock("@/lib/services/resultsService", () => {
+  const service = {
+    async save(input: any) {
+      const r = {
+        ...input,
+        id: input.id ?? `result-${storedResults.length + 1}`,
+        timestamp: input.timestamp ?? new Date().toISOString(),
+      };
+      if (!storedResults.some((x: any) => x.id === r.id)) storedResults.push(r);
+      return r;
+    },
+    async list() {
+      return [...storedResults];
+    },
+    async get(id: string) {
+      return storedResults.find((r: any) => r.id === id) ?? null;
+    },
+    async remove(id: string) {
+      const i = storedResults.findIndex((r: any) => r.id === id);
+      if (i >= 0) storedResults.splice(i, 1);
+    },
+  };
+  return {
+    resultsService: service,
+    localResultsService: service,
+    clampScore: (n: number) => Math.max(0, Math.min(100, Math.round(n))),
+  };
+});
 import { Route as StudyRoute } from "@/routes/_authenticated.activities.memory.index";
 import { Route as ActivitiesRoute } from "@/routes/_authenticated.activities.index";
 import { Route as RecallRoute } from "@/routes/_authenticated.activities.memory.recall";
@@ -30,6 +62,7 @@ const Results = ResultsRoute.options.component as ComponentType;
 
 beforeEach(() => {
   localStorage.clear();
+  storedResults.splice(0);
   sessionStore.reset();
   navigate.mockClear();
 });
@@ -47,6 +80,23 @@ function pick(ids: string[]) {
 }
 
 describe("connected visual memory flow", () => {
+  it("shows a recoverable error and resets loading when speech analysis fails", async () => {
+    vi.spyOn(speechService, "analyze").mockRejectedValueOnce(
+      new Error("The speech service could not be reached. Check your connection and try again."),
+    );
+    render(<Speech />);
+    const typeInstead = screen.queryByRole("button", { name: "Type instead" });
+    if (typeInstead) fireEvent.click(typeInstead);
+    fireEvent.change(screen.getByRole("textbox", { name: "Your answer" }), {
+      target: { value: "I spoke about my day in detail" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Analyse" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not be reached/);
+    expect(screen.getByRole("button", { name: "Analyse" })).toBeEnabled();
+    expect(screen.queryByText("Analysing your speech…")).not.toBeInTheDocument();
+  });
+
   it("runs study, recall, speaking, delayed recall and saves the averaged score once", async () => {
     vi.useFakeTimers();
     const study = render(<Study />);

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/contact")({
     <ProsePage
       eyebrow="Contact"
       title="We'd love to hear from you."
-      intro="Cogniscreen is being built, so there isn't a support inbox or contact form connected yet — we'd rather say so than collect messages nobody reads."
+      intro="There is no support inbox or contact form connected, so this page does not collect messages. Your account data is stored in Supabase with per-user access rules; recordings are sent to Groq for processing; Cogniscreen does not store the audio. Transcripts and scores remain in your account."
     >
       <section>
         <h2>If you need help now</h2>

@@ -24,6 +24,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { SurfaceCard } from "@/components/common/states";
 import {
   clearSessionData,
+  deleteAllMyData,
   exportCareData,
   profileQuery,
   teamQuery,
@@ -154,7 +155,7 @@ function SettingsPage() {
       notes: notes.trim() || undefined,
     });
     qc.setQueryData(["care-profile"], next);
-    toast.success("Profile saved", { description: "Saved in this browser on this device." });
+    toast.success("Profile saved", { description: "Saved to your account." });
   };
 
   const signOut = async () => {
@@ -175,19 +176,21 @@ function SettingsPage() {
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Export downloaded", {
-      description: "Contains information saved on this device.",
+      description: "Your account data export is ready.",
     });
   };
 
   const clearAndLeave = async () => {
-    await clearSessionData();
-    await qc.cancelQueries();
-    qc.clear();
-    await authSignOut();
-    navigate({ to: "/", replace: true });
-    toast("Care data cleared on this device", {
-      description: "To permanently delete your account, contact support.",
-    });
+    try {
+      await deleteAllMyData();
+      await qc.cancelQueries();
+      qc.clear();
+      await authSignOut();
+      navigate({ to: "/", replace: true });
+      toast.success("Your data was deleted", { description: "Your account remains active." });
+    } catch (error) {
+      toast.error("Could not delete all your data", { description: (error as Error).message });
+    }
   };
 
   return (
@@ -369,7 +372,7 @@ function SettingsPage() {
       <Section
         id="notifications"
         title="Notifications"
-        description="Preferences are saved on this device. Reminders and emails are not sent."
+        description="Preferences are saved to your account. Reminders and emails are not sent."
       >
         <div className="divide-y divide-border">
           <ToggleRow
@@ -470,7 +473,7 @@ function SettingsPage() {
       <Section
         id="privacy"
         title="Privacy & data"
-        description="Information is saved in this browser on this device and is not sent to a server."
+        description="Your account data is stored in Supabase with per-user access rules."
       >
         <div className="divide-y divide-border">
           <ToggleRow
@@ -498,15 +501,15 @@ function SettingsPage() {
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" className="text-destructive">
-                Delete account & data
+                Delete all my data
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Clear care data and sign out?</AlertDialogTitle>
+                <AlertDialogTitle>Delete all my data?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This empties the care notes held in this browser and signs you out. Your account
-                  itself stays; contact support to delete it permanently.
+                  This permanently deletes your results, care records, contacts and invitations from
+                  your account. Your sign-in account remains active.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -515,7 +518,7 @@ function SettingsPage() {
                   onClick={clearAndLeave}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
-                  Clear and sign out
+                  Delete all data
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

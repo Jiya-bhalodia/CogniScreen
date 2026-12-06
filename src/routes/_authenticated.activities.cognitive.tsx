@@ -10,7 +10,7 @@ import {
   WordChipsField,
 } from "@/components/activities/activity-controls";
 import { sessionStore, useActivitySession, type ActivitySession } from "@/lib/activity-session";
-import { getCognitiveScoreDetails } from "@/lib/services/scoringService";
+import { scoreCognitiveWithAI } from "@/lib/services/scoringService";
 import { pickWords } from "@/data/words";
 
 export const Route = createFileRoute("/_authenticated/activities/cognitive")({
@@ -279,6 +279,7 @@ function CognitiveActivitiesPage() {
     Math.max(0, Math.min(session.cognitiveScreenIndex ?? 0, screens.length - 1)),
   );
   const [activityScreens, setActivityScreens] = useState(screens);
+  const [scoring, setScoring] = useState(false);
   const screen = activityScreens[index] ?? screens[0];
   const answers = session.cognitiveAnswers;
 
@@ -318,12 +319,14 @@ function CognitiveActivitiesPage() {
     return true;
   })();
 
-  const advance = () => {
-    if (!isAnswered) return;
+  const advance = async () => {
+    if (!isAnswered || scoring) return;
     if (screen.kind === "reasoning" && screen.id === "reasoning3") {
-      // TODO: AI-based scoring of the open-ended answers will replace the simple checks later.
-      const details = getCognitiveScoreDetails(answers, session);
-      const cognitiveScore = details.cognitive_score;
+      setScoring(true);
+      const scored = await scoreCognitiveWithAI(answers, session);
+      const details = scored.details;
+      const cognitiveScore = scored.score;
+      setScoring(false);
       setSession({
         cognitiveDetails: details,
         cognitive_score: cognitiveScore,
@@ -392,12 +395,17 @@ function CognitiveActivitiesPage() {
           </h1>
         </div>
         <ScreenContent screen={screen} session={session} answers={answers} setAnswer={setAnswer} />
+        {scoring && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Scoring your answers…
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" size="lg" variant="outline" onClick={goBack} disabled={index === 0}>
             <ArrowLeft aria-hidden="true" /> Back
           </Button>
-          <Button type="button" size="lg" onClick={advance} disabled={!isAnswered}>
-            Continue <ArrowRight aria-hidden="true" />
+          <Button type="button" size="lg" onClick={advance} disabled={!isAnswered || scoring}>
+            {scoring ? "Scoring your answers…" : "Continue"} <ArrowRight aria-hidden="true" />
           </Button>
         </div>
       </section>

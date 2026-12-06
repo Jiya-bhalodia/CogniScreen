@@ -22,6 +22,7 @@ import {
   StepProgress,
 } from "@/components/activities";
 import { sessionStore, useActivitySession } from "@/lib/activity-session";
+import { getSupabase } from "@/lib/supabase";
 import { speechService } from "@/lib/services";
 import type { SpeechAnalysisResult, SpeechMarkers } from "@/lib/services/speechService";
 
@@ -229,6 +230,7 @@ function SpeechPage() {
   const [typedAnswer, setTypedAnswer] = useState(session.speechResult?.transcript ?? "");
   const [showTyped, setShowTyped] = useState(false);
   const [recordingAvailable, setRecordingAvailable] = useState(true);
+  const [speechConsent, setSpeechConsent] = useState(false);
   const [error, setError] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -237,9 +239,52 @@ function SpeechPage() {
   const recordingBlobRef = useRef<Blob | null>(null);
   const transcriptRef = useRef("");
   const elapsedRef = useRef(0);
-  const analysisTimerRef = useRef<number | null>(null);
+  const analysisInProgressRef = useRef(false);
   const unmountedRef = useRef(false);
 
+  useEffect(() => {
+    void (async () => {
+      try {
+        const {
+          data: { user },
+        } = await getSupabase().auth.getUser();
+        if (!user) return;
+        const { data } = await getSupabase()
+          .from("profiles")
+          .select("preferences")
+          .eq("id", user.id)
+          .maybeSingle();
+        setSpeechConsent(data?.preferences?.speech_processing_consent === true);
+      } catch {
+        setSpeechConsent(false);
+      }
+    })();
+  }, []);
+  const allowSpeech = async (checked: boolean) => {
+    setSpeechConsent(checked);
+    try {
+      const {
+        data: { user },
+      } = await getSupabase().auth.getUser();
+      if (!user) throw new Error("Please sign in again.");
+      const { data, error: readError } = await getSupabase()
+        .from("profiles")
+        .select("preferences")
+        .eq("id", user.id)
+        .single();
+      if (readError) throw readError;
+      const { error } = await getSupabase()
+        .from("profiles")
+        .update({
+          preferences: { ...(data.preferences ?? {}), speech_processing_consent: checked },
+        })
+        .eq("id", user.id);
+      if (error) throw error;
+    } catch {
+      setSpeechConsent(!checked);
+      setError("We couldn't save your consent. Please try again.");
+    }
+  };
   useEffect(() => {
     if (!session.speechPrompt) {
       const prompt = prompts[Math.floor(Math.random() * prompts.length)] ?? defaultPrompt;
@@ -253,13 +298,13 @@ function SpeechPage() {
       "MediaRecorder" in window &&
       Boolean(navigator.mediaDevices?.getUserMedia);
     setRecordingAvailable(canRecord);
+    unmountedRef.current = false;
     if (!canRecord) {
       setShowTyped(true);
       setError("We couldn't use the microphone. You can type your answer instead.");
     }
     return () => {
       unmountedRef.current = true;
-      if (analysisTimerRef.current !== null) window.clearTimeout(analysisTimerRef.current);
       recorderRef.current?.stop();
       recognitionRef.current?.stop();
       streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -290,21 +335,35 @@ function SpeechPage() {
   };
 
   const analyseAnswer = async (input: Blob | string) => {
-    if (unmountedRef.current) return;
+    if (unmountedRef.current || analysisInProgressRef.current) return;
+    if (typeof input !== "string" && input.size === 0) {
+      setError("No audio was recorded. Please record again or type instead.");
+      setStatus("Ready");
+      setShowTyped(true);
+      return;
+    }
+    analysisInProgressRef.current = true;
+    setError("");
     setStatus("Analysing");
-    await new Promise<void>((resolve) => {
-      analysisTimerRef.current = window.setTimeout(resolve, 1000);
-    });
-    if (unmountedRef.current) return;
-    const result = await speechService.analyze(input);
-    if (unmountedRef.current) return;
-    setSession({
-      speechResult: result,
-      speechSkipped: false,
-      scores: { ...sessionStore.get().scores, speech: result.score },
-    });
-    setTypedAnswer(result.transcript);
-    setStatus("Done");
+    try {
+      const result = await speechService.analyze(input);
+      if (unmountedRef.current) return;
+      setSession({
+        speechResult: result,
+        speechSkipped: false,
+        scores: { ...sessionStore.get().scores, speech: result.score },
+      });
+      setTypedAnswer(result.transcript);
+      setStatus("Done");
+    } catch (cause) {
+      if (unmountedRef.current) return;
+      setError(cause instanceof Error ? cause.message : "Speech analysis failed. Please try again.");
+      setStatus("Ready");
+      if (typeof input !== "string") recordingBlobRef.current = input;
+    } finally {
+      analysisInProgressRef.current = false;
+      if (!unmountedRef.current && status === "Analysing") setStatus("Ready");
+    }
   };
 
   const finishRecording = () => {
@@ -318,6 +377,11 @@ function SpeechPage() {
   };
 
   const startRecording = async () => {
+    if (!speechConsent) {
+      setError("Please read and accept the recording notice before recording, or type instead.");
+      setShowTyped(true);
+      return;
+    }
     if (!recordingAvailable) {
       setShowTyped(true);
       return;
@@ -332,16 +396,28 @@ function SpeechPage() {
       chunksRef.current = [];
       recordingBlobRef.current = null;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+      const preferredTypes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const supportedType = preferredTypes.find((type) => MediaRecorder.isTypeSupported?.(type));
+      const recorder = supportedType
+        ? new MediaRecorder(stream, { mimeType: supportedType })
+        : new MediaRecorder(stream);
       streamRef.current = stream;
       recorderRef.current = recorder;
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
-        const audio = new Blob(chunksRef.current, { type: "audio/webm" });
+        if (unmountedRef.current) return;
+        const audio = new Blob(chunksRef.current, {
+          type: recorder.mimeType || chunksRef.current[0]?.type || "",
+        });
         recordingBlobRef.current = audio;
-        if (!audio.size) setShowTyped(true);
+        if (!audio.size) {
+          setError("No audio was captured. Please check your microphone and record again, or type instead.");
+          setStatus("Ready");
+          setShowTyped(true);
+          return;
+        }
         void analyseAnswer(audio);
       };
 
@@ -363,10 +439,17 @@ function SpeechPage() {
       }
       recorder.start();
       setStatus("Listening");
-    } catch {
+    } catch (cause) {
       setRecordingAvailable(false);
       setShowTyped(true);
-      setError("We couldn't use the microphone. You can type your answer instead.");
+      setStatus("Ready");
+      setError(
+        cause instanceof DOMException && cause.name === "NotAllowedError"
+          ? "Microphone access was denied. Allow microphone access in your browser settings, or type instead."
+          : cause instanceof DOMException && cause.name === "NotSupportedError"
+            ? "This browser doesn't support a recording format we can use. You can type instead."
+            : "We couldn't start the microphone. Please check your microphone or type instead.",
+      );
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
@@ -421,13 +504,30 @@ function SpeechPage() {
             <ReadAloudButton text={prompt} />
           </div>
 
+          {!speechConsent && (
+            <div className="rounded-2xl border border-border bg-secondary/50 p-4 text-sm">
+              <p>
+                Your recording is sent securely to our speech service (Groq) to be turned into text
+                and measured. We don't keep the audio.
+              </p>
+              <label className="mt-3 flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  required
+                  checked={speechConsent}
+                  onChange={(e) => void allowSpeech(e.target.checked)}
+                />
+                <span>I understand and consent to processing this recording.</span>
+              </label>
+            </div>
+          )}
           <div className="flex flex-col items-center gap-5">
             <div className="flex items-center gap-3" aria-live="polite">
               <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground">
                 {status === "Analysing" && (
                   <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                 )}
-                {status}
+                {status === "Analysing" ? "Analysing your speech…" : status}
               </span>
               <span
                 className="font-display text-2xl font-semibold tabular-nums"
@@ -466,12 +566,14 @@ function SpeechPage() {
           </div>
 
           {error && (
-            <p
-              className="rounded-2xl border border-border bg-secondary px-4 py-3 text-muted-foreground"
-              role="alert"
-            >
-              {error}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary px-4 py-3 text-muted-foreground" role="alert">
+              <p>{error}</p>
+              {recordingBlobRef.current?.size ? (
+                <Button type="button" variant="outline" disabled={status === "Analysing"} onClick={() => void analyseAnswer(recordingBlobRef.current!)}>
+                  Retry analysis
+                </Button>
+              ) : null}
+            </div>
           )}
 
           <div className="flex flex-wrap items-center justify-center gap-3">

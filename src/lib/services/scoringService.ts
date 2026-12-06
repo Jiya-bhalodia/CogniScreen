@@ -165,6 +165,62 @@ function scoreCorrectAnswers(
   };
 }
 
+export async function scoreCognitiveWithAI(
+  answers: CognitiveAnswers,
+  session: ActivitySession,
+): Promise<{ score: number; details: CognitiveScoreDetails & { ai_scored: boolean } }> {
+  const local = scoreCorrectAnswers(answers, session);
+  try {
+    const { getSupabase } = await import("@/lib/supabase");
+    const {
+      data: { session: authSession },
+    } = await getSupabase().auth.getSession();
+    if (!authSession?.access_token) throw new Error("No session");
+    const words = (v: string) =>
+      v
+        .split(/[\s,;]+/)
+        .filter(Boolean)
+        .slice(0, 60);
+    const response = await fetch("/api/score", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${authSession.access_token}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        target_words: session.cognitiveWords,
+        typed_words: [1, 2, 3].map((n) => answers[`recall${n}`] ?? ""),
+        target_sentence: answers["sentencePrompt"] ?? "",
+        typed_sentence: answers["sentence"] ?? "",
+        letter: answers["letter"] ?? "",
+        letter_words: words(answers["letterWords"] ?? ""),
+        animal_words: words(answers["animalWords"] ?? ""),
+        city: answers["city"] ?? "",
+        state: answers["state"] ?? "",
+        country: answers["country"] ?? "",
+      }),
+    });
+    if (!response.ok) throw new Error("AI scoring failed");
+    const { validateAIScoreResponse, mergeAIScore } = await import("@/lib/services/aiScore");
+    const parsed = validateAIScoreResponse(await response.json());
+    if (!parsed.success) throw new Error("Invalid score");
+    const ai = parsed.data;
+    ai.letter_valid = Math.min(
+      ai.letter_valid,
+      new Set(words(answers["letterWords"] ?? "").map((x) => x.trim().toLowerCase())).size,
+    );
+    ai.animals_valid = Math.min(
+      ai.animals_valid,
+      new Set(words(answers["animalWords"] ?? "").map((x) => x.trim().toLowerCase())).size,
+    );
+    const details = mergeAIScore(local, ai);
+    return { score: details.cognitive_score, details };
+  } catch {
+    return { score: local.cognitive_score, details: { ...local, ai_scored: false } };
+  }
+}
+
 export interface ScoringService {
   scoreCognitive(answers: CognitiveAnswers, session: ActivitySession): number;
   scoreMemory(targets: string[], selected: string[]): number;

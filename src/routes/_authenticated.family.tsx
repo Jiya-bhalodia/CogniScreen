@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { CalendarDays, Info, Lock, Mail, Phone, Plus, Trash2, UserPlus, Users } from "lucide-react";
+import { CalendarDays, Copy, Info, Lock, Phone, Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,13 +26,13 @@ import {
   contactsQuery,
   currentAuthor,
   deleteContact,
-  draftInvite,
   handoversQuery,
   profileQuery,
   removeMember,
   saveAppointment,
   teamQuery,
 } from "@/services/care";
+import { createInvitation, inviteLink as makeInviteLink } from "@/services/connections";
 import type { Appointment, TeamPermission } from "@/services/care-types";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +63,8 @@ export const Route = createFileRoute("/_authenticated/family")({
 
 const permissionHelp: Record<TeamPermission, string> = {
   Owner: "Manages the care profile and team",
-  "Can edit": "Adds observations, tasks and handovers",
-  "Can view": "Reads shared notes only",
+  "Can edit": "Requested preference; shared access isn't available yet",
+  "Can view": "Requested preference; shared access isn't available yet",
 };
 
 function FamilyPage() {
@@ -154,10 +154,20 @@ function FamilyPage() {
                     {m.permission}
                   </span>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {m.invitePending ? "Invitation not sent" : permissionHelp[m.permission]}
+                    {m.inviteStatus === "pending"
+                      ? "Invitation link ready · not emailed"
+                      : m.inviteStatus === "accepted"
+                        ? "Account connected · care data isn't shared"
+                        : m.inviteStatus === "declined"
+                          ? "Invitation declined"
+                          : m.inviteStatus === "expired"
+                            ? "Invitation expired"
+                            : m.inviteStatus === "revoked"
+                              ? "Connection ended"
+                              : permissionHelp[m.permission]}
                   </p>
                 </div>
-                {m.permission !== "Owner" && (
+                {m.permission !== "Owner" && !m.isRecipient && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -271,33 +281,58 @@ function FamilyPage() {
 function InviteDialog() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [relation, setRelation] = useState("");
+  const [kind, setKind] = useState<"family" | "professional">("family");
   const [permission, setPermission] = useState<TeamPermission>("Can view");
   const [error, setError] = useState<string | null>(null);
+  const [createdLink, setCreatedLink] = useState("");
+  const [copied, setCopied] = useState(false);
   const save = useMutation({
-    mutationFn: draftInvite,
-    onSuccess: (n) => {
-      qc.setQueryData(["care-team"], n);
-      setOpen(false);
-      setName("");
-      setEmail("");
-      setRelation("");
-      toast("Added as pending", {
-        description: "No email was sent — invitations aren't connected yet.",
+    mutationFn: () =>
+      createInvitation(email, kind, {
+        relationship: relation,
+        permission: permission === "Owner" ? "Can view" : permission,
+      }),
+    onSuccess: (invitation) => {
+      setCreatedLink(makeInviteLink(invitation.invite_token));
+      setError(null);
+      void qc.invalidateQueries({ queryKey: ["care-team"] });
+      toast.success("Invitation link ready", {
+        description: "No email was sent. Share the link with the invited person.",
       });
     },
+    onError: (cause) =>
+      setError(cause instanceof Error ? cause.message : "Couldn't create the invitation."),
   });
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setError("Add their name.");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Add a valid email address.");
     setError(null);
-    save.mutate({ name, email, relation, permission });
+    save.mutate();
+  };
+  const close = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setCreatedLink("");
+      setCopied(false);
+      setError(null);
+      setEmail("");
+      setRelation("");
+    }
+  };
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(createdLink);
+      setCopied(true);
+      toast.success("Invitation link copied");
+    } catch {
+      setCopied(false);
+      setError("Copy wasn't available. Select and copy the invitation link above.");
+    }
   };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={close}>
       <DialogTrigger asChild>
         <Button>
           <UserPlus /> Invite
@@ -305,93 +340,133 @@ function InviteDialog() {
       </DialogTrigger>
       <DialogContent className="max-w-lg rounded-3xl bg-popover">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Invite to the care team</DialogTitle>
+          <DialogTitle className="font-display text-2xl">
+            {createdLink ? "Invitation link ready" : "Invite to the care team"}
+          </DialogTitle>
           <DialogDescription>
-            Choose what they can see. You can change this later.
+            {createdLink
+              ? "Share this link directly with the person at the invited email address. No email has been sent."
+              : "Create a private invitation link for a family member or care professional."}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="inv-name">Name</Label>
-              <Input
-                id="inv-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={60}
-                className="h-11 rounded-xl bg-surface-raised"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="inv-rel">Relationship</Label>
-              <Input
-                id="inv-rel"
-                value={relation}
-                onChange={(e) => setRelation(e.target.value)}
-                placeholder="e.g. Granddaughter"
-                maxLength={40}
-                className="h-11 rounded-xl bg-surface-raised"
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="inv-email">Email</Label>
-            <Input
-              id="inv-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              maxLength={120}
-              className="h-11 rounded-xl bg-surface-raised"
-            />
-          </div>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Permission</legend>
-            {(["Can view", "Can edit"] as const).map((p) => (
-              <label
-                key={p}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors",
-                  permission === p ? "border-primary bg-primary-soft/50" : "border-border",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="perm"
-                  checked={permission === p}
-                  onChange={() => setPermission(p)}
-                  className="mt-1 accent-[var(--primary)]"
-                />
-                <span>
-                  <span className="font-medium">{p}</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {permissionHelp[p]}. Never sees others' private notes.
-                  </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          <p className="flex gap-2 rounded-2xl bg-muted/60 p-3 text-sm text-muted-foreground">
-            <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Email invitations aren't connected yet. They'll be listed as pending and nothing will be
-            sent.
-          </p>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
+        {createdLink ? (
+          <div className="space-y-4">
+            <p className="rounded-2xl bg-muted/60 p-3 text-sm text-muted-foreground">
+              The recipient must open the link and sign in or register using{" "}
+              <strong>{email}</strong>. Account linking records the connection only; the selected
+              permission does not enable access to private care data.
             </p>
-          )}
-          <DialogFooter className="gap-2">
-            <DialogClose asChild>
-              <Button type="button" variant="ghost">
-                Cancel
+            <div className="space-y-2">
+              <Label htmlFor="invite-link">Invitation link</Label>
+              <Input
+                id="invite-link"
+                readOnly
+                value={createdLink}
+                className="h-11 rounded-xl bg-surface-raised"
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="button" onClick={() => void copyLink()}>
+                <Copy aria-hidden /> {copied ? "Copied" : "Copy invitation link"}
               </Button>
-            </DialogClose>
-            <Button type="submit" disabled={save.isPending}>
-              Add as pending
-            </Button>
-          </DialogFooter>
-        </form>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  Done
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="inv-rel">Relationship</Label>
+                <Input
+                  id="inv-rel"
+                  value={relation}
+                  onChange={(e) => setRelation(e.target.value)}
+                  placeholder="e.g. Granddaughter"
+                  maxLength={40}
+                  className="h-11 rounded-xl bg-surface-raised"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="inv-kind">Account type</Label>
+              <select
+                id="inv-kind"
+                value={kind}
+                onChange={(event) => setKind(event.target.value as "family" | "professional")}
+                className="h-11 w-full rounded-xl border border-input bg-surface-raised px-3 text-base"
+              >
+                <option value="family">Family member</option>
+                <option value="professional">Care professional</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="inv-email">Email</Label>
+              <Input
+                id="inv-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={120}
+                className="h-11 rounded-xl bg-surface-raised"
+              />
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Permission</legend>
+              {(["Can view", "Can edit"] as const).map((p) => (
+                <label
+                  key={p}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors",
+                    permission === p ? "border-primary bg-primary-soft/50" : "border-border",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="perm"
+                    checked={permission === p}
+                    onChange={() => setPermission(p)}
+                    className="mt-1 accent-[var(--primary)]"
+                  />
+                  <span>
+                    <span className="font-medium">{p}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {permissionHelp[p]}.
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="flex gap-2 rounded-2xl bg-muted/60 p-3 text-sm text-muted-foreground">
+              Invitation emails are not sent. You'll receive a link to copy and share with the
+              intended recipient.
+            </p>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <DialogFooter className="gap-2">
+              <DialogClose asChild>
+                <Button type="button" variant="ghost">
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending ? "Creating link…" : "Create invitation link"}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

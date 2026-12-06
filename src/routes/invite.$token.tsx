@@ -33,7 +33,9 @@ type Invite = Awaited<ReturnType<typeof getInvitation>>;
 function InvitePage() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
-  const [state, setState] = useState<"loading" | "signed-out" | "ready" | "missing">("loading");
+  const [state, setState] = useState<"loading" | "signed-out" | "ready" | "missing" | "error">(
+    "loading",
+  );
   const [user, setUser] = useState<AppUser | null>(null);
   const [invite, setInvite] = useState<Invite>(null);
   const [busy, setBusy] = useState(false);
@@ -41,18 +43,26 @@ function InvitePage() {
   const here = `/invite/${token}`;
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      const u = await getCurrentUser();
-      if (!u) return setState("signed-out");
-      setUser(u);
       try {
+        const u = await getCurrentUser();
+        if (cancelled) return;
+        if (!u) return setState("signed-out");
+        setUser(u);
         const inv = await getInvitation(token);
+        if (cancelled) return;
         setInvite(inv);
         setState(inv ? "ready" : "missing");
-      } catch {
-        setState("missing");
+      } catch (cause) {
+        if (cancelled) return;
+        setError(cause instanceof Error ? cause.message : "We couldn't check this invitation.");
+        setState("error");
       }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   const respond = async (accept: boolean) => {
@@ -64,6 +74,12 @@ function InvitePage() {
       navigate({ to: accept ? "/dashboard" : "/" });
     } catch (e) {
       setError((e as Error).message);
+      try {
+        const latest = await getInvitation(token);
+        if (latest) setInvite(latest);
+      } catch {
+        // Keep the response error visible; a later retry can refresh the invitation state.
+      }
     } finally {
       setBusy(false);
     }
@@ -140,17 +156,46 @@ function InvitePage() {
               </p>
               <p className="mt-4 flex gap-2 rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                Nothing is shared automatically. They decide what you can see and can end the
-                connection at any time.
+                This links the two accounts only. Care records and private assessment results are
+                not shared through account linking. The connection can be ended at any time.
               </p>
+              {invite.relationship && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Relationship: <strong className="text-foreground">{invite.relationship}</strong>
+                </p>
+              )}
+              {invite.requested_permission && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Requested preference:{" "}
+                  <strong className="text-foreground">{invite.requested_permission}</strong> (does
+                  not enable access to care records).
+                </p>
+              )}
               {invite.status !== "pending" ? (
                 <p className="mt-6 text-muted-foreground">
-                  This invitation is already {invite.status}.
+                  {invite.status === "expired"
+                    ? "This invitation has expired. Ask the inviter to create a new link."
+                    : `This invitation is already ${invite.status}.`}
                 </p>
               ) : !roleOk ? (
-                <FormAlert
-                  message={`This invitation needs a ${needed} account. You're signed in as ${user?.email}. Sign out and create a ${needed} account with this email to accept.`}
-                />
+                <div className="mt-8 space-y-3">
+                  <FormAlert
+                    message={`This invitation is for a ${needed} account. You're signed in as ${user?.email}. Switch to an account registered with the invited email and the matching account type.`}
+                  />
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
+                    onClick={async () => {
+                      await signOut();
+                      setUser(null);
+                      setInvite(null);
+                      setState("signed-out");
+                    }}
+                  >
+                    Use a different account
+                  </Button>
+                </div>
               ) : (
                 <div className="mt-8 grid gap-3">
                   <FormAlert message={error} />
@@ -167,6 +212,16 @@ function InvitePage() {
                   </Button>
                 </div>
               )}
+            </>
+          )}
+
+          {state === "error" && (
+            <>
+              <h1 className="mt-7 text-3xl">Couldn't check the invitation</h1>
+              <p className="mt-3 text-muted-foreground">{error}</p>
+              <Button size="lg" className="mt-8 w-full" onClick={() => window.location.reload()}>
+                Try again
+              </Button>
             </>
           )}
         </div>

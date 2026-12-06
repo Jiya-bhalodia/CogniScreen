@@ -137,7 +137,12 @@ function RootComponent() {
   const router = useRouter();
   useEffect(() => {
     const subscription = onAuthStateChange((event, user) => {
-      if (event === "SIGNED_OUT") queryClient.setQueryData(["auth-user"], null);
+      if (event === "SIGNED_OUT") {
+        queryClient.setQueryData(["auth-user"], null);
+        // Do not leave the previous account's private journal in the public
+        // landing page cache after sign-out.
+        queryClient.setQueryData(["care-journal"], []);
+      }
       else queryClient.setQueryData(["auth-user"], user);
       void queryClient.invalidateQueries();
       void router.invalidate();

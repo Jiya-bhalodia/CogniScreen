@@ -64,6 +64,8 @@ export type TeamMember = {
   permission: TeamPermission;
   email?: string | undefined;
   invitePending?: boolean;
+  inviteStatus?: "pending" | "accepted" | "declined" | "revoked" | "expired";
+  isRecipient?: boolean;
 };
 export type HandoverNote = {
   id: string;

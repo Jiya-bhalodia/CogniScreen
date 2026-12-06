@@ -37,6 +37,7 @@ import { Reveal } from "@/components/common/reveal";
 import { SurfaceCard } from "@/components/common/states";
 import { FeatureBlock, SectionIntro, CtaBand } from "@/components/marketing/blocks";
 import { journalQuery } from "@/services/care";
+import { getCurrentUser } from "@/services/auth";
 import type { JournalEntry } from "@/services/care-types";
 import { useAuthUser } from "@/hooks/use-auth-user";
 import { objects, type MemoryObject } from "@/data/objects";
@@ -63,7 +64,16 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(journalQuery),
+  loader: async ({ context }) => {
+    // The marketing page is public. Only warm the private journal query after
+    // Supabase has finished restoring and validating an authenticated session.
+    const user = await getCurrentUser();
+    if (!user) {
+      context.queryClient.setQueryData(journalQuery.queryKey, []);
+      return;
+    }
+    await context.queryClient.ensureQueryData(journalQuery);
+  },
   component: Index,
 });
 

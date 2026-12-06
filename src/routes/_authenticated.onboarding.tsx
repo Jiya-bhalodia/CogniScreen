@@ -25,6 +25,7 @@ import {
   type AccountChoice,
 } from "@/components/auth/account-type-picker";
 import { updateProfile } from "@/services/care";
+import { getSupabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
@@ -45,7 +46,6 @@ export const Route = createFileRoute("/_authenticated/onboarding")({
 });
 
 const TOTAL_STEPS = 5;
-const DRAFT_KEY = "cogniscreen-onboarding-draft";
 
 type Draft = {
   step: number;
@@ -82,6 +82,7 @@ function OnboardingPage() {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
+  const [draftLoadError, setDraftLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -98,24 +99,46 @@ function OnboardingPage() {
         /* ignore */
       }
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (raw) setDraft({ ...emptyDraft, ...(JSON.parse(raw) as Draft) });
+        const { data, error } = await getSupabase()
+          .from("profiles")
+          .select("onboarding")
+          .eq("id", u.id)
+          .maybeSingle();
+        if (error) throw error;
+        const saved = data?.onboarding?.draft;
+        if (saved && typeof saved === "object") setDraft({ ...emptyDraft, ...saved });
       } catch {
-        /* no draft */
+        setDraftLoadError("Your setup draft could not be loaded. Check your connection and retry.");
       }
       setReady(true);
     })();
   }, [navigate]);
 
-  // Save-and-resume: every change lands in localStorage.
+  // Save-and-resume in this account profile.
   useEffect(() => {
     if (!ready) return;
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    } catch {
-      /* storage unavailable */
-    }
-  }, [draft, ready]);
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const sb = getSupabase();
+          const { data, error } = await sb
+            .from("profiles")
+            .select("onboarding")
+            .eq("id", user?.id)
+            .single();
+          if (error) throw error;
+          const { error: saveError } = await sb
+            .from("profiles")
+            .update({ onboarding: { ...(data.onboarding ?? {}), draft } })
+            .eq("id", user?.id);
+          if (saveError) throw saveError;
+        } catch {
+          toast.error("Your setup draft could not be saved. Check your connection and retry.");
+        }
+      })();
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [draft, ready, user?.id]);
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const last = draft.step >= TOTAL_STEPS;
@@ -123,24 +146,20 @@ function OnboardingPage() {
   const finish = async () => {
     if (!user) return;
     setSaving(true);
-    await updateProfile({
-      ...(draft.name.trim() ? { name: draft.name.trim() } : {}),
-      ...(draft.relationship.trim() ? { relationship: draft.relationship.trim() } : {}),
-      ...(draft.dateOfBirth ? { dateOfBirth: draft.dateOfBirth } : {}),
-      ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
-    });
     try {
+      await updateProfile({
+        ...(draft.name.trim() ? { name: draft.name.trim() } : {}),
+        ...(draft.relationship.trim() ? { relationship: draft.relationship.trim() } : {}),
+        ...(draft.dateOfBirth ? { dateOfBirth: draft.dateOfBirth } : {}),
+        ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
+      });
       await markOnboarded(user);
     } catch (e) {
       setSaving(false);
       toast.error("Couldn't finish setup", { description: (e as Error).message });
       return;
     }
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch {
-      /* ignore */
-    }
+
     setSaving(false);
     toast.success("You're all set", {
       description:
@@ -158,6 +177,19 @@ function OnboardingPage() {
         : [...draft.goals, label],
     });
 
+  if (ready && draftLoadError) {
+    return (
+      <div
+        className="mx-auto max-w-xl rounded-2xl border border-border bg-surface p-6"
+        role="alert"
+      >
+        <p>{draftLoadError}</p>
+        <Button className="mt-4" onClick={() => window.location.reload()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
   if (!ready || !user) {
     return (
       <div className="grid min-h-screen place-items-center bg-background">

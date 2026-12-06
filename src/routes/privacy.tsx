@@ -22,35 +22,37 @@ export const Route = createFileRoute("/privacy")({
     <ProsePage
       eyebrow="Privacy"
       title="Privacy, by design."
-      intro="Cogniscreen currently saves information in this browser on this device. Here is exactly what happens today — no more, no less."
+      intro="Information is stored in your account database with per-user access rules. Here is how the connected services process it."
     >
       <section>
         <h2>What this version stores</h2>
         <p>
-          Care notes, observations, tasks and profiles you enter are held in your browser tab's
-          memory and disappear when the page reloads. Nothing is sent to a Cogniscreen server,
-          because no server is connected yet.
+          Care notes, observations, tasks, profiles, transcripts and scores are stored in your
+          account database. Database access rules restrict each account to its own records.
         </p>
         <p>
-          Your device remembers a few interface choices — theme, text size, motion, notification
-          preferences and saved articles — plus your sign-in session. None of these contain medical
-          details or passwords.
+          Theme, text size and reduced-motion preferences remain on this device. Supabase manages
+          your sign-in session and password.
         </p>
       </section>
       <section>
         <h2>What we don't do</h2>
         <ul>
-          <li>We don't sell or share data.</li>
-          <li>We don't use your notes to diagnose or score anyone.</li>
+          <li>
+            We do not sell personal data. Speech recordings and typed activity answers are sent to
+            Groq for the processing described here.
+          </li>
+          <li>
+            Cogniscreen does not diagnose. Typed activity answers are sent to Groq for scoring;
+            speech recordings are sent to Groq for transcription and measurement; Cogniscreen does
+            not store the audio. Transcripts and scores are stored in your account.
+          </li>
           <li>We don't claim any security certification.</li>
         </ul>
       </section>
       <section>
         <h2>Your controls</h2>
-        <p>
-          From Settings → Privacy & data you can export information saved on this device or clear
-          it. Information is not sent to a server.
-        </p>
+        <p>From Settings → Privacy & data you can export or delete your account data.</p>
       </section>
     </ProsePage>
   ),

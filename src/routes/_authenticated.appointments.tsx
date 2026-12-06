@@ -79,7 +79,7 @@ function AppointmentsPage() {
     const next = await saveAppointmentPrep(p);
     qc.setQueryData(appointmentPrepQuery.queryKey, next);
     toast.success("Appointment notes saved", {
-      description: "Saved in this browser on this device.",
+      description: "Saved to your account.",
     });
     return true;
   };

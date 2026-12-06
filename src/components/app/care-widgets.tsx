@@ -43,7 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const categories = OBSERVATION_CATEGORIES;
-const dataNote = "Saved in this browser on this device.";
+const dataNote = "Saved to your account.";
 
 /** Plain-language prompts per category, shown under "What was noticed?". */
 const categoryPrompts: Record<ObservationCategory, string> = {
